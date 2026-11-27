@@ -1,0 +1,3 @@
+[submodule "external/FancyArgumentParser"]
+	path = external/FancyArgumentParser
+	url = https://github.com/simfeo/FancyArgumentParser
