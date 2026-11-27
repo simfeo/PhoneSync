@@ -112,7 +112,7 @@ bool SyncEngine::finishFile(const QString& partPath, const QString& destPath, co
     {
         QFile::remove(partPath);
         if (error)
-            *error = QStringLiteral("Size mismatch: got %1 of %2 bytes").arg(written).arg(file.size);
+            *error = tr("Size mismatch: got %1 of %2 bytes").arg(written).arg(file.size);
         return false;
     }
     if (file.modified.isValid())
@@ -126,7 +126,7 @@ bool SyncEngine::finishFile(const QString& partPath, const QString& destPath, co
     {
         QFile::remove(partPath);
         if (error)
-            *error = QStringLiteral("Cannot rename %1").arg(partPath);
+            *error = tr("Cannot rename %1").arg(partPath);
         return false;
     }
     return true;
@@ -138,19 +138,19 @@ SyncReport SyncEngine::run(const SyncOptions& options)
     SyncReport report;
     const auto cancelled = [this] { return m_cancel.load(); };
 
-    emit stage(QStringLiteral("Connecting to %1").arg(options.deviceName));
+    emit stage(tr("Connecting to %1").arg(options.deviceName));
     ComScope com;
     MtpDevice device;
     if (!device.open(options.deviceId, &report.error))
         return report;
 
-    emit stage(QStringLiteral("Reading phone"));
+    emit stage(tr("Reading phone"));
     QVector<RemoteFile> phoneFiles;
     for (const QString& source : options.sources)
     {
         const QVector<QString> folders = device.findFolders(source);
         if (folders.isEmpty())
-            emit message(QStringLiteral("Folder %1 not found on the phone").arg(source));
+            emit message(tr("Folder %1 not found on the phone").arg(source));
         for (const QString& folder : folders)
             phoneFiles += device.listFilesRecursive(folder, cancelled);
     }
@@ -160,7 +160,7 @@ SyncReport SyncEngine::run(const SyncOptions& options)
         return report;
     }
 
-    emit stage(QStringLiteral("Comparing with archive"));
+    emit stage(tr("Comparing with archive"));
     const SyncPlan plan = SyncEngine::plan(options, phoneFiles);
     report.onPhone = plan.onPhone;
     report.cutoff = plan.cutoff;
@@ -181,11 +181,11 @@ SyncReport SyncEngine::run(const SyncOptions& options)
 
     if (!QDir().mkpath(report.destDir))
     {
-        report.error = QStringLiteral("Cannot create %1").arg(QDir::toNativeSeparators(report.destDir));
+        report.error = tr("Cannot create %1").arg(QDir::toNativeSeparators(report.destDir));
         return report;
     }
 
-    emit stage(QStringLiteral("Copying"));
+    emit stage(tr("Copying"));
     quint64 done = 0;
     for (int i = 0; i < plan.files.size(); ++i)
     {
@@ -212,7 +212,7 @@ SyncReport SyncEngine::run(const SyncOptions& options)
         else
         {
             ++report.failed;
-            emit message(QStringLiteral("Failed %1: %2").arg(file.name, error));
+            emit message(tr("Failed %1: %2").arg(file.name, error));
         }
     }
 

@@ -4,17 +4,12 @@
 #include "wifiserver.h"
 
 #include <QApplication>
-#include <QDialog>
-#include <QMenu>
-#include <QMessageBox>
-#include <QToolButton>
-#include <QSysInfo>
-#include <QSystemTrayIcon>
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDateEdit>
 #include <QDesktopServices>
+#include <QDialog>
 #include <QDir>
 #include <QFileDialog>
 #include <QGraphicsDropShadowEffect>
@@ -22,13 +17,19 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLocale>
+#include <QMenu>
+#include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QStyle>
+#include <QSysInfo>
+#include <QSystemTrayIcon>
 #include <QThread>
 #include <QTime>
 #include <QTimer>
+#include <QToolButton>
 #include <QUrl>
 #include <QVBoxLayout>
 
@@ -58,6 +59,11 @@ namespace
         label->setObjectName(QLatin1String(objectName));
         return label;
     }
+
+    QString shortDate(const QDate& date)
+    {
+        return QLocale().toString(date, QStringLiteral("d MMM yyyy"));
+    }
 }
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
@@ -83,16 +89,21 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
     auto* titles = new QVBoxLayout;
     titles->setSpacing(0);
     titles->addWidget(makeLabel(QStringLiteral("PhoneSync"), "appTitle", backdrop));
-    titles->addWidget(makeLabel(QStringLiteral("Camera roll to photo archive"), "appSubtitle", backdrop));
+    titles->addWidget(makeLabel(tr("Camera roll to photo archive"), "appSubtitle", backdrop));
     header->addLayout(titles);
     header->addStretch();
     m_pill = new StatusPill(backdrop);
     header->addWidget(m_pill, 0, Qt::AlignVCenter);
     header->addSpacing(8);
-    auto* quit = new QPushButton(QStringLiteral("Quit"), backdrop);
+    auto* about = new QPushButton(tr("About"), backdrop);
+    about->setObjectName(QStringLiteral("linkButton"));
+    about->setCursor(Qt::PointingHandCursor);
+    connect(about, &QPushButton::clicked, this, &MainWindow::showAboutDialog);
+    header->addWidget(about, 0, Qt::AlignVCenter);
+    auto* quit = new QPushButton(tr("Quit"), backdrop);
     quit->setObjectName(QStringLiteral("linkButton"));
     quit->setCursor(Qt::PointingHandCursor);
-    quit->setToolTip(QStringLiteral("Exit PhoneSync; phones cannot sync until it runs again"));
+    quit->setToolTip(tr("Exit PhoneSync; phones cannot sync until it runs again"));
     connect(quit, &QPushButton::clicked, this, &MainWindow::quitApp);
     header->addWidget(quit, 0, Qt::AlignVCenter);
     root->addLayout(header);
@@ -147,7 +158,7 @@ void MainWindow::closeEvent(QCloseEvent* event)
         if (!told)
         {
             told = true;
-            m_tray->showMessage(QStringLiteral("PhoneSync"), QStringLiteral("Still listening for your phone. Quit from the tray icon."));
+            m_tray->showMessage(QStringLiteral("PhoneSync"), tr("Still listening for your phone. Quit from the tray icon."));
         }
         return;
     }
@@ -169,7 +180,7 @@ QWidget* MainWindow::buildDeviceCard()
     lay->setContentsMargins(22, 22, 22, 22);
     lay->setSpacing(10);
 
-    lay->addWidget(makeLabel(QStringLiteral("DEVICE"), "sectionTitle", card));
+    lay->addWidget(makeLabel(tr("DEVICE"), "sectionTitle", card));
     m_phone = new PhoneGlyph(card);
     m_phone->setMinimumHeight(120);
     lay->addWidget(m_phone, 0, Qt::AlignHCenter);
@@ -192,20 +203,20 @@ QWidget* MainWindow::buildDeviceCard()
     lay->addWidget(sep);
     lay->addSpacing(4);
 
-    lay->addWidget(makeLabel(QStringLiteral("LAST SYNC"), "sectionTitle", card));
+    lay->addWidget(makeLabel(tr("LAST SYNC"), "sectionTitle", card));
     m_lastSync = makeLabel(QStringLiteral("-"), "statValue", card);
     lay->addWidget(m_lastSync);
     m_lastSyncFiles = makeLabel(QString(), "muted", card);
     lay->addWidget(m_lastSyncFiles);
     lay->addStretch();
 
-    auto* phones = new QPushButton(QStringLiteral("Wi-Fi phones"), card);
+    auto* phones = new QPushButton(tr("Wi-Fi phones"), card);
     phones->setObjectName(QStringLiteral("ghostButton"));
     phones->setCursor(Qt::PointingHandCursor);
     connect(phones, &QPushButton::clicked, this, &MainWindow::showPhonesDialog);
     lay->addWidget(phones);
 
-    auto* openFolder = new QPushButton(QStringLiteral("Open archive folder"), card);
+    auto* openFolder = new QPushButton(tr("Open archive folder"), card);
     openFolder->setObjectName(QStringLiteral("ghostButton"));
     openFolder->setCursor(Qt::PointingHandCursor);
     connect(openFolder, &QPushButton::clicked, this, [this] {
@@ -238,7 +249,7 @@ QWidget* MainWindow::buildCenter()
     lay->addWidget(m_detail);
     lay->addSpacing(14);
 
-    m_syncButton = new QPushButton(QStringLiteral("Sync now"), panel);
+    m_syncButton = new QPushButton(tr("Sync now"), panel);
     m_syncButton->setObjectName(QStringLiteral("primaryButton"));
     m_syncButton->setCursor(Qt::PointingHandCursor);
     m_syncButton->setMinimumSize(220, 50);
@@ -253,7 +264,7 @@ QWidget* MainWindow::buildCenter()
     });
     lay->addWidget(m_syncButton, 0, Qt::AlignHCenter);
 
-    m_rescanButton = new QPushButton(QStringLiteral("Rescan"), panel);
+    m_rescanButton = new QPushButton(tr("Rescan"), panel);
     m_rescanButton->setObjectName(QStringLiteral("linkButton"));
     m_rescanButton->setCursor(Qt::PointingHandCursor);
     connect(m_rescanButton, &QPushButton::clicked, this, [this] { startJob(true); });
@@ -268,7 +279,7 @@ QWidget* MainWindow::buildSettingsCard()
     auto* lay = new QVBoxLayout(card);
     lay->setContentsMargins(22, 22, 22, 22);
     lay->setSpacing(8);
-    lay->addWidget(makeLabel(QStringLiteral("DESTINATION"), "sectionTitle", card));
+    lay->addWidget(makeLabel(tr("ARCHIVE"), "sectionTitle", card));
 
     auto addField = [&](const QString& caption, QWidget* field) {
         lay->addSpacing(4);
@@ -286,7 +297,7 @@ QWidget* MainWindow::buildSettingsCard()
     browse->setCursor(Qt::PointingHandCursor);
     browse->setFixedWidth(40);
     connect(browse, &QPushButton::clicked, this, [this] {
-        const QString dir = QFileDialog::getExistingDirectory(this, QStringLiteral("Archive root"), m_root->text());
+        const QString dir = QFileDialog::getExistingDirectory(this, tr("Archive root"), m_root->text());
         if (!dir.isEmpty())
         {
             m_root->setText(QDir::toNativeSeparators(dir));
@@ -295,11 +306,11 @@ QWidget* MainWindow::buildSettingsCard()
     });
     rootLay->addWidget(m_root, 1);
     rootLay->addWidget(browse);
-    addField(QStringLiteral("Archive root"), rootRow);
+    addField(tr("Archive root"), rootRow);
 
     m_folder = new QLineEdit(card);
-    m_folder->setPlaceholderText(QStringLiteral("e.g. DCIMS22"));
-    addField(QStringLiteral("Device folder"), m_folder);
+    m_folder->setPlaceholderText(tr("e.g. DCIMS22"));
+    addField(tr("Device folder"), m_folder);
 
     auto* dateRow = new QWidget(card);
     auto* dateLay = new QHBoxLayout(dateRow);
@@ -308,12 +319,12 @@ QWidget* MainWindow::buildSettingsCard()
     m_date = new QDateEdit(QDate::currentDate(), dateRow);
     m_date->setDisplayFormat(QStringLiteral("yyyy-MM-dd"));
     m_date->setCalendarPopup(true);
-    m_autoChip = new QPushButton(QStringLiteral("Auto"), dateRow);
+    m_autoChip = new QPushButton(tr("Auto"), dateRow);
     m_autoChip->setCheckable(true);
     m_autoChip->setChecked(true);
-    m_autoChip->setToolTip(QStringLiteral("Name the folder after the newest new photo or video"));
-    auto* today = new QPushButton(QStringLiteral("Today"), dateRow);
-    auto* yesterday = new QPushButton(QStringLiteral("Yesterday"), dateRow);
+    m_autoChip->setToolTip(tr("Name the folder after the newest new photo or video"));
+    auto* today = new QPushButton(tr("Today"), dateRow);
+    auto* yesterday = new QPushButton(tr("Yesterday"), dateRow);
     for (QPushButton* chip : { m_autoChip, today, yesterday })
     {
         chip->setObjectName(QStringLiteral("chip"));
@@ -330,23 +341,23 @@ QWidget* MainWindow::buildSettingsCard()
     dateLay->addWidget(m_autoChip);
     dateLay->addWidget(today);
     dateLay->addWidget(yesterday);
-    addField(QStringLiteral("Sync folder date"), dateRow);
+    addField(tr("Sync folder date"), dateRow);
 
     m_sources = new QLineEdit(m_settings.sources().join(QStringLiteral("; ")), card);
     m_sources->setPlaceholderText(QStringLiteral("DCIM/Camera"));
-    addField(QStringLiteral("Phone folders (separate with ;)"), m_sources);
+    addField(tr("Phone folders (separate with ;)"), m_sources);
 
     lay->addSpacing(6);
-    m_includeOlder = new QCheckBox(QStringLiteral("Also copy older files missing from the archive"), card);
+    m_includeOlder = new QCheckBox(tr("Also copy older files missing from the archive"), card);
     lay->addWidget(m_includeOlder);
 
     lay->addStretch();
-    lay->addWidget(makeLabel(QStringLiteral("NEW FILES GO TO"), "sectionTitle", card));
+    lay->addWidget(makeLabel(tr("SAVE NEW FILES TO"), "sectionTitle", card));
     m_destPreview = makeLabel(QString(), "destPath", card);
     m_destPreview->setWordWrap(true);
     m_destPreview->setTextFormat(Qt::RichText);
     m_destPreview->setTextInteractionFlags(Qt::LinksAccessibleByMouse | Qt::TextSelectableByMouse);
-    m_destPreview->setToolTip(QStringLiteral("Open in Explorer (the closest existing folder if it is not created yet)"));
+    m_destPreview->setToolTip(tr("Open in Explorer (the closest existing folder if it is not created yet)"));
     connect(m_destPreview, &QLabel::linkActivated, this, [](const QString& link) {
         QDir dir(link);
         while (!dir.exists() && dir.cdUp())
@@ -373,9 +384,9 @@ QWidget* MainWindow::buildFooter()
     lay->setSpacing(8);
 
     auto* top = new QHBoxLayout;
-    m_progressLabel = makeLabel(QStringLiteral("Idle"), "muted", card);
+    m_progressLabel = makeLabel(tr("Idle"), "muted", card);
     top->addWidget(m_progressLabel, 1);
-    auto* toggle = new QPushButton(QStringLiteral("Show log"), card);
+    auto* toggle = new QPushButton(tr("Show log"), card);
     toggle->setObjectName(QStringLiteral("linkButton"));
     toggle->setCursor(Qt::PointingHandCursor);
     top->addWidget(toggle);
@@ -396,7 +407,7 @@ QWidget* MainWindow::buildFooter()
     lay->addWidget(m_log);
     connect(toggle, &QPushButton::clicked, this, [this, toggle] {
         m_log->setVisible(!m_log->isVisible());
-        toggle->setText(m_log->isVisible() ? QStringLiteral("Hide log") : QStringLiteral("Show log"));
+        toggle->setText(m_log->isVisible() ? tr("Hide log") : tr("Show log"));
     });
     return card;
 }
@@ -472,17 +483,17 @@ void MainWindow::onDeviceChanged()
     m_deviceCombo->setEnabled(m_devices.size() > 1);
     if (!connected)
     {
-        m_deviceHint->setText(QStringLiteral("Plug in the phone with a USB cable, unlock it and choose \"File transfer\"."));
-        m_pill->setStatus(QStringLiteral("Not connected"), theme::kIdle);
+        m_deviceHint->setText(tr("Plug in the phone with a USB cable, unlock it and choose \"File transfer\"."));
+        m_pill->setStatus(tr("Not connected"), theme::kIdle);
         if (m_state != State::Syncing)
             setState(State::NoDevice);
         updateLastSync();
         return;
     }
 
-    log(QStringLiteral("Connected: %1").arg(device.name));
-    m_deviceHint->setText(QStringLiteral("Connected over USB (MTP)"));
-    m_pill->setStatus(QStringLiteral("Connected"), theme::kAccent);
+    log(tr("Connected: %1").arg(device.name));
+    m_deviceHint->setText(tr("Connected over USB (MTP)"));
+    m_pill->setStatus(tr("Connected"), theme::kAccent);
     m_folder->setText(m_settings.folderForDevice(device));
     updateLastSync();
     scheduleScan();
@@ -525,15 +536,14 @@ void MainWindow::updateLastSync()
     if (last.date.isValid())
     {
         const qint64 days = last.date.daysTo(QDate::currentDate());
-        m_lastSync->setText(last.date.toString(QStringLiteral("d MMM yyyy")));
-        m_lastSyncFiles->setText(QStringLiteral("%1 files, %2")
-            .arg(last.files)
-            .arg(days == 0 ? QStringLiteral("today") : days == 1 ? QStringLiteral("yesterday") : QStringLiteral("%1 days ago").arg(days)));
+        const QString when = days == 0 ? tr("today") : days == 1 ? tr("yesterday") : tr("%1 days ago").arg(days);
+        m_lastSync->setText(shortDate(last.date));
+        m_lastSyncFiles->setText(tr("Files: %1, %2").arg(last.files).arg(when));
     }
     else
     {
-        m_lastSync->setText(QStringLiteral("Never"));
-        m_lastSyncFiles->setText(QStringLiteral("No dated folders yet"));
+        m_lastSync->setText(tr("Never"));
+        m_lastSyncFiles->setText(tr("No dated folders yet"));
     }
     const QString dest = QDir(SyncEngine::deviceDir(options)).filePath(m_date->date().toString(Qt::ISODate));
     m_destPreview->setText(QStringLiteral("<a href=\"%1\" style=\"color:#34d399; text-decoration:none;\">%2 &#8599;</a>")
@@ -554,26 +564,26 @@ void MainWindow::setupWifi()
     QString error;
     if (!m_wifi->start(&error))
     {
-        log(QStringLiteral("Wi-Fi sync unavailable: ") + error);
+        log(tr("Wi-Fi sync unavailable: %1").arg(error));
         return;
     }
-    log(QStringLiteral("Waiting for phones on Wi-Fi, port %1").arg(kHttpPort));
+    log(tr("Waiting for phones on Wi-Fi, port %1").arg(kHttpPort));
 
     connect(m_wifi, &WifiServer::log, this, &MainWindow::log);
     connect(m_wifi, &WifiServer::sessionStarted, this, [this](const QString& phone, int files, quint64 bytes, const QString& dest) {
         m_progress->setValue(0);
         m_orb->setProgress(0);
-        m_orb->setCenterText(QStringLiteral("0/%1").arg(files), QStringLiteral("receiving"));
-        m_pill->setStatus(QStringLiteral("Wi-Fi: %1").arg(phone), theme::kAccent);
+        m_orb->setCenterText(QStringLiteral("0/%1").arg(files), tr("receiving"));
+        m_pill->setStatus(tr("Wi-Fi: %1").arg(phone), theme::kAccent);
         m_destPreview->setText(QDir::toNativeSeparators(dest));
-        setState(State::WifiReceiving, QStringLiteral("Receiving from %1").arg(phone),
-                 QStringLiteral("%1 files, %2 over Wi-Fi").arg(files).arg(SyncEngine::formatBytes(bytes)));
+        setState(State::WifiReceiving, tr("Receiving from %1").arg(phone),
+                 tr("Files: %1, %2 over Wi-Fi").arg(files).arg(SyncEngine::formatBytes(bytes)));
         if (m_tray && !isVisible())
-            m_tray->showMessage(QStringLiteral("PhoneSync"), QStringLiteral("Receiving %1 files from %2").arg(files).arg(phone));
+            m_tray->showMessage(QStringLiteral("PhoneSync"), tr("Receiving new files from %1").arg(phone));
     });
     connect(m_wifi, &WifiServer::fileStarted, this, [this](int index, int total, const QString& name) {
-        m_progressLabel->setText(QStringLiteral("Receiving %1 of %2  -  %3").arg(index).arg(total).arg(name));
-        m_orb->setCenterText(QStringLiteral("%1/%2").arg(index).arg(total), QStringLiteral("receiving"));
+        m_progressLabel->setText(tr("Receiving %1 of %2: %3").arg(index).arg(total).arg(name));
+        m_orb->setCenterText(QStringLiteral("%1/%2").arg(index).arg(total), tr("receiving"));
     });
     connect(m_wifi, &WifiServer::bytesProgress, this, [this](quint64 done, quint64 total) {
         const double fraction = total ? double(done) / double(total) : 1.0;
@@ -583,17 +593,17 @@ void MainWindow::setupWifi()
     connect(m_wifi, &WifiServer::sessionFinished, this,
             [this](const QString& phone, int copied, int failed, quint64 bytes, const QString&) {
         m_orb->setProgress(-1);
-        m_orb->setCenterText(QString::number(copied), QStringLiteral("copied"));
+        m_orb->setCenterText(QString::number(copied), tr("copied"));
         m_progress->setValue(1000);
-        const QString summary = QStringLiteral("%1 files, %2").arg(copied).arg(SyncEngine::formatBytes(bytes));
-        log(QStringLiteral("Wi-Fi sync from %1: %2, %3 failed").arg(phone, summary).arg(failed));
+        const QString summary = tr("Files: %1, %2").arg(copied).arg(SyncEngine::formatBytes(bytes));
+        log(tr("Wi-Fi sync from %1: %2, failed: %3").arg(phone, summary).arg(failed));
         if (failed)
-            setState(State::Error, QStringLiteral("%1 files failed").arg(failed), QStringLiteral("From %1. The phone will retry next time.").arg(phone));
+            setState(State::Error, tr("Failed files: %1").arg(failed), tr("From %1. The phone will retry next time.").arg(phone));
         else
-            setState(State::Done, QStringLiteral("Synced from %1").arg(phone), summary);
+            setState(State::Done, tr("Synced from %1").arg(phone), summary);
         if (m_tray && !isVisible())
-            m_tray->showMessage(QStringLiteral("PhoneSync"), QStringLiteral("Synced %1 from %2").arg(summary, phone));
-        m_pill->setStatus(currentDevice().id.isEmpty() ? QStringLiteral("Not connected") : QStringLiteral("Connected"),
+            m_tray->showMessage(QStringLiteral("PhoneSync"), tr("Synced from %1. %2").arg(phone, summary));
+        m_pill->setStatus(currentDevice().id.isEmpty() ? tr("Not connected") : tr("Connected"),
                           currentDevice().id.isEmpty() ? theme::kIdle : theme::kAccent);
         updateLastSync();
     });
@@ -607,13 +617,13 @@ void MainWindow::showPairingDialog()
     const QString code = m_wifi->startPairing();
 
     QDialog dialog(this);
-    dialog.setWindowTitle(QStringLiteral("Pair a phone"));
+    dialog.setWindowTitle(tr("Pair a phone"));
     dialog.setMinimumWidth(380);
     auto* lay = new QVBoxLayout(&dialog);
     lay->setContentsMargins(28, 24, 28, 22);
     lay->setSpacing(10);
-    auto* intro = makeLabel(QStringLiteral("On the phone open PhoneSync, tap \"Pair with a PC\", choose this PC (%1) "
-                                           "and enter this code:").arg(QSysInfo::machineHostName()), "detail", &dialog);
+    auto* intro = makeLabel(tr("On the phone open PhoneSync, tap \"Find PCs\", choose this PC (%1) and enter this code:")
+                                .arg(QSysInfo::machineHostName()), "detail", &dialog);
     intro->setWordWrap(true);
     lay->addWidget(intro);
     auto* codeLabel = makeLabel(code.left(3) + QLatin1Char(' ') + code.mid(3), "pairCode", &dialog);
@@ -622,7 +632,7 @@ void MainWindow::showPairingDialog()
     auto* expires = makeLabel(QString(), "muted", &dialog);
     expires->setAlignment(Qt::AlignCenter);
     lay->addWidget(expires);
-    auto* cancel = new QPushButton(QStringLiteral("Cancel"), &dialog);
+    auto* cancel = new QPushButton(tr("Cancel"), &dialog);
     cancel->setObjectName(QStringLiteral("ghostButton"));
     lay->addWidget(cancel, 0, Qt::AlignCenter);
     connect(cancel, &QPushButton::clicked, &dialog, &QDialog::reject);
@@ -631,7 +641,7 @@ void MainWindow::showPairingDialog()
     QTimer tick;
     auto update = [&] {
         const qint64 left = qMax<qint64>(0, QDateTime::currentDateTime().secsTo(deadline));
-        expires->setText(QStringLiteral("Expires in %1:%2").arg(left / 60).arg(left % 60, 2, 10, QLatin1Char('0')));
+        expires->setText(tr("Expires in %1").arg(QStringLiteral("%1:%2").arg(left / 60).arg(left % 60, 2, 10, QLatin1Char('0'))));
         if (left == 0)
             dialog.reject();
     };
@@ -640,8 +650,7 @@ void MainWindow::showPairingDialog()
     tick.start(1000);
     connect(m_wifi, &WifiServer::paired, &dialog, [&](const QString& phone) {
         dialog.accept();
-        setState(State::Done, QStringLiteral("Paired with %1").arg(phone),
-                 QStringLiteral("Tap \"Sync now\" on the phone to send new photos."));
+        setState(State::Done, tr("Paired with %1").arg(phone), tr("Tap \"Sync now\" on the phone to send new photos."));
     });
     if (dialog.exec() != QDialog::Accepted)
         m_wifi->cancelPairing();
@@ -650,12 +659,12 @@ void MainWindow::showPairingDialog()
 void MainWindow::showPhonesDialog()
 {
     QDialog dialog(this);
-    dialog.setWindowTitle(QStringLiteral("Wi-Fi phones"));
+    dialog.setWindowTitle(tr("Wi-Fi phones"));
     dialog.setMinimumWidth(620);
     auto* lay = new QVBoxLayout(&dialog);
     lay->setContentsMargins(24, 20, 24, 20);
     lay->setSpacing(12);
-    lay->addWidget(makeLabel(QStringLiteral("PAIRED PHONES"), "sectionTitle", &dialog));
+    lay->addWidget(makeLabel(tr("PAIRED PHONES"), "sectionTitle", &dialog));
 
     auto* list = new QWidget(&dialog);
     auto* listLay = new QVBoxLayout(list);
@@ -672,7 +681,7 @@ void MainWindow::showPhonesDialog()
         }
         const auto phones = m_settings.pairedPhones();
         if (phones.isEmpty())
-            listLay->addWidget(makeLabel(QStringLiteral("No phones paired yet."), "muted", list));
+            listLay->addWidget(makeLabel(tr("No phones paired yet."), "muted", list));
 
         for (const AppSettings::PairedPhone& phone : phones)
         {
@@ -686,13 +695,13 @@ void MainWindow::showPhonesDialog()
             info->setSpacing(2);
             info->addWidget(makeLabel(phone.name, "phoneName", row));
             info->addWidget(makeLabel(phone.lastSync.isValid()
-                ? QStringLiteral("Last sync %1").arg(phone.lastSync.toString(QStringLiteral("d MMM yyyy, HH:mm")))
-                : QStringLiteral("Not synced yet"), "muted", row));
+                ? tr("Last sync %1").arg(QLocale().toString(phone.lastSync, QLocale::ShortFormat))
+                : tr("Not synced yet"), "muted", row));
             rowLay->addLayout(info, 1);
 
             const DeviceInfo device = AppSettings::wifiDevice(phone.id, phone.name);
             auto* folder = new QLineEdit(m_settings.folderForDevice(device), row);
-            folder->setToolTip(QStringLiteral("Folder under the archive root"));
+            folder->setToolTip(tr("Folder under the archive root"));
             folder->setFixedWidth(160);
             connect(folder, &QLineEdit::editingFinished, this, [this, folder, device] {
                 if (!folder->text().trimmed().isEmpty())
@@ -700,34 +709,34 @@ void MainWindow::showPhonesDialog()
             });
             rowLay->addWidget(folder);
 
-            auto* toggle = new QPushButton(phone.connected ? QStringLiteral("Connected") : QStringLiteral("Disconnected"), row);
+            auto* toggle = new QPushButton(phone.connected ? tr("Connected") : tr("Disconnected"), row);
             toggle->setObjectName(QStringLiteral("chip"));
             toggle->setCheckable(true);
             toggle->setChecked(phone.connected);
             toggle->setCursor(Qt::PointingHandCursor);
-            toggle->setToolTip(QStringLiteral("Disconnected phones stay paired but cannot sync"));
-            toggle->setFixedWidth(120);
+            toggle->setToolTip(tr("Disconnected phones stay paired but cannot sync"));
+            toggle->setMinimumWidth(120);
             connect(toggle, &QPushButton::toggled, this, [this, toggle, id = phone.id, name = phone.name](bool on) {
                 m_settings.setPhoneConnected(id, on);
-                toggle->setText(on ? QStringLiteral("Connected") : QStringLiteral("Disconnected"));
-                log(QStringLiteral("%1 %2").arg(name, on ? QStringLiteral("connected") : QStringLiteral("disconnected")));
+                toggle->setText(on ? tr("Connected") : tr("Disconnected"));
+                log(on ? tr("%1 connected").arg(name) : tr("%1 disconnected").arg(name));
             });
             rowLay->addWidget(toggle);
 
             auto* more = new QToolButton(row);
             more->setObjectName(QStringLiteral("moreButton"));
-            more->setText(QStringLiteral("⋮"));
+            more->setText(QString(QChar(0x22EE)));
             more->setCursor(Qt::PointingHandCursor);
             more->setPopupMode(QToolButton::InstantPopup);
             auto* menu = new QMenu(more);
-            menu->addAction(QStringLiteral("Remove from this PC..."), this, [&, this, id = phone.id, name = phone.name] {
-                const auto answer = QMessageBox::question(&dialog, QStringLiteral("Remove phone"),
-                    QStringLiteral("Remove %1 from this PC? It will have to pair again to sync. "
-                                   "Photos already in the archive stay.").arg(name));
+            menu->addAction(tr("Remove from this PC..."), this, [&, this, id = phone.id, name = phone.name] {
+                const auto answer = QMessageBox::question(&dialog, tr("Remove phone"),
+                    tr("Remove %1 from this PC? It will have to pair again to sync. "
+                       "Photos already in the archive stay.").arg(name));
                 if (answer != QMessageBox::Yes)
                     return;
                 m_settings.removePhone(id);
-                log(QStringLiteral("Removed %1").arg(name));
+                log(tr("Removed %1").arg(name));
                 QTimer::singleShot(0, &dialog, rebuild);
             });
             more->setMenu(menu);
@@ -740,11 +749,11 @@ void MainWindow::showPhonesDialog()
         connect(m_wifi, &WifiServer::phonesChanged, &dialog, [&] { QTimer::singleShot(0, &dialog, rebuild); });
 
     auto* buttons = new QHBoxLayout;
-    auto* pair = new QPushButton(QStringLiteral("Pair a new phone"), &dialog);
+    auto* pair = new QPushButton(tr("Pair a new phone"), &dialog);
     pair->setObjectName(QStringLiteral("ghostButton"));
     pair->setCursor(Qt::PointingHandCursor);
     connect(pair, &QPushButton::clicked, this, &MainWindow::showPairingDialog);
-    auto* close = new QPushButton(QStringLiteral("Close"), &dialog);
+    auto* close = new QPushButton(tr("Close"), &dialog);
     close->setObjectName(QStringLiteral("ghostButton"));
     close->setCursor(Qt::PointingHandCursor);
     connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
@@ -756,17 +765,52 @@ void MainWindow::showPhonesDialog()
     dialog.exec();
 }
 
+void MainWindow::showAboutDialog()
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("About PhoneSync"));
+    dialog.setMinimumWidth(460);
+    auto* lay = new QVBoxLayout(&dialog);
+    lay->setContentsMargins(28, 24, 28, 22);
+    lay->setSpacing(8);
+
+    lay->addWidget(makeLabel(QStringLiteral("PhoneSync"), "appTitle", &dialog));
+    lay->addWidget(makeLabel(tr("Version %1").arg(QApplication::applicationVersion()), "phoneName", &dialog));
+    lay->addWidget(makeLabel(QStringLiteral("Copyright 2026 simfeo"), "muted", &dialog));
+    lay->addSpacing(8);
+
+    auto* legal = makeLabel(
+        tr("Free for non-commercial use under the PolyForm Noncommercial License 1.0.0.") + QStringLiteral("<br><br>") +
+        tr("Built with Qt %1, licensed under the GNU LGPL version 3, and FancyArgumentParser, licensed under the MIT License.")
+            .arg(QString::fromLatin1(qVersion())) +
+        QStringLiteral("<br><br><a href=\"https://github.com/simfeo/PhoneSync\" style=\"color:#34d399;\">"
+                       "github.com/simfeo/PhoneSync</a>"),
+        "detail", &dialog);
+    legal->setWordWrap(true);
+    legal->setTextFormat(Qt::RichText);
+    legal->setOpenExternalLinks(true);
+    lay->addWidget(legal);
+
+    auto* close = new QPushButton(tr("Close"), &dialog);
+    close->setObjectName(QStringLiteral("ghostButton"));
+    close->setCursor(Qt::PointingHandCursor);
+    connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
+    lay->addSpacing(8);
+    lay->addWidget(close, 0, Qt::AlignRight);
+    dialog.exec();
+}
+
 void MainWindow::setupTray()
 {
     if (!QSystemTrayIcon::isSystemTrayAvailable())
         return;
     m_tray = new QSystemTrayIcon(windowIcon(), this);
-    m_tray->setToolTip(QStringLiteral("PhoneSync - waiting for your phone"));
+    m_tray->setToolTip(tr("PhoneSync - waiting for your phone"));
     auto* menu = new QMenu(this);
-    menu->addAction(QStringLiteral("Open PhoneSync"), this, &MainWindow::bringToFront);
-    menu->addAction(QStringLiteral("Wi-Fi phones..."), this, &MainWindow::showPhonesDialog);
+    menu->addAction(tr("Open PhoneSync"), this, &MainWindow::bringToFront);
+    menu->addAction(tr("Wi-Fi phones..."), this, &MainWindow::showPhonesDialog);
     menu->addSeparator();
-    menu->addAction(QStringLiteral("Quit"), this, &MainWindow::quitApp);
+    menu->addAction(tr("Quit"), this, &MainWindow::quitApp);
     m_tray->setContextMenu(menu);
     connect(m_tray, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason reason) {
         if (reason == QSystemTrayIcon::Trigger || reason == QSystemTrayIcon::DoubleClick)
@@ -813,7 +857,7 @@ void MainWindow::startJob(bool dryRun)
     const SyncOptions options = currentOptions(dryRun);
     if (options.deviceFolder.isEmpty() || options.archiveRoot.isEmpty())
     {
-        setState(State::Error, QStringLiteral("Destination missing"), QStringLiteral("Set the archive root and the device folder."));
+        setState(State::Error, tr("Destination missing"), tr("Set the archive root and the device folder."));
         return;
     }
 
@@ -822,8 +866,8 @@ void MainWindow::startJob(bool dryRun)
     m_progress->setValue(0);
     m_orb->setProgress(dryRun ? -1 : 0);
     setState(dryRun ? State::Scanning : State::Syncing);
-    log(dryRun ? QStringLiteral("Scanning %1").arg(options.sources.join(QStringLiteral(", ")))
-               : QStringLiteral("Syncing to %1").arg(QDir::toNativeSeparators(SyncEngine::deviceDir(options))));
+    log(dryRun ? tr("Scanning %1").arg(options.sources.join(QStringLiteral(", ")))
+               : tr("Syncing to %1").arg(QDir::toNativeSeparators(SyncEngine::deviceDir(options))));
 
     connect(m_engine, &SyncEngine::stage, this, [this](const QString& text) {
         m_progressLabel->setText(text + QStringLiteral("..."));
@@ -831,8 +875,8 @@ void MainWindow::startJob(bool dryRun)
     });
     connect(m_engine, &SyncEngine::message, this, &MainWindow::log);
     connect(m_engine, &SyncEngine::fileStarted, this, [this](int index, int total, const QString& name) {
-        m_progressLabel->setText(QStringLiteral("Copying %1 of %2  -  %3").arg(index).arg(total).arg(name));
-        m_orb->setCenterText(QStringLiteral("%1/%2").arg(index).arg(total), QStringLiteral("copying"));
+        m_progressLabel->setText(tr("Copying %1 of %2: %3").arg(index).arg(total).arg(name));
+        m_orb->setCenterText(QStringLiteral("%1/%2").arg(index).arg(total), tr("copying"));
     });
     connect(m_engine, &SyncEngine::bytesProgress, this, [this](quint64 done, quint64 total) {
         const double fraction = total ? double(done) / double(total) : 1.0;
@@ -865,44 +909,39 @@ void MainWindow::onJobFinished(const SyncReport& report, bool dryRun)
     }
     if (!report.error.isEmpty())
     {
-        log(QStringLiteral("Error: ") + report.error);
-        setState(State::Error, QStringLiteral("Could not read the phone"), report.error);
+        log(tr("Error: %1").arg(report.error));
+        setState(State::Error, tr("Could not read the phone"), report.error);
     }
     else if (report.cancelled)
     {
-        log(QStringLiteral("Cancelled"));
-        setState(State::Error, QStringLiteral("Cancelled"),
-                 report.copied ? QStringLiteral("%1 files were copied before stopping.").arg(report.copied) : QString());
+        log(tr("Cancelled"));
+        setState(State::Error, tr("Cancelled"),
+                 report.copied ? tr("Copied before stopping: %1").arg(report.copied) : QString());
     }
     else if (dryRun)
     {
-        log(QStringLiteral("%1 files on phone, %2 new").arg(report.onPhone).arg(report.planned));
+        log(tr("On phone: %1, new: %2").arg(report.onPhone).arg(report.planned));
         if (report.planned == 0)
             setState(State::UpToDate);
         else
         {
-            QStringList parts;
-            if (report.photos)
-                parts << QStringLiteral("%1 photo%2").arg(report.photos).arg(report.photos == 1 ? "" : "s");
-            if (report.videos)
-                parts << QStringLiteral("%1 video%2").arg(report.videos).arg(report.videos == 1 ? "" : "s");
-            m_orb->setCenterText(QString::number(report.planned), QStringLiteral("new"));
-            setState(State::Ready, parts.join(QStringLiteral(" and ")),
-                     QStringLiteral("%1 ready to copy").arg(SyncEngine::formatBytes(report.plannedBytes)));
+            m_orb->setCenterText(QString::number(report.planned), tr("new"));
+            setState(State::Ready, tr("Photos: %1, videos: %2").arg(report.photos).arg(report.videos),
+                     tr("%1 ready to copy").arg(SyncEngine::formatBytes(report.plannedBytes)));
         }
     }
     else
     {
-        log(QStringLiteral("Copied %1 files (%2), %3 failed").arg(report.copied)
+        log(tr("Copied: %1 (%2), failed: %3").arg(report.copied)
                 .arg(SyncEngine::formatBytes(report.copiedBytes)).arg(report.failed));
         m_progress->setValue(1000);
-        m_orb->setCenterText(QString::number(report.copied), QStringLiteral("copied"));
+        m_orb->setCenterText(QString::number(report.copied), tr("copied"));
         if (report.failed)
-            setState(State::Error, QStringLiteral("%1 files failed").arg(report.failed),
-                     QStringLiteral("%1 copied. See the log for details.").arg(report.copied));
+            setState(State::Error, tr("Failed files: %1").arg(report.failed),
+                     tr("Copied: %1. See the log for details.").arg(report.copied));
         else
-            setState(State::Done, QStringLiteral("Sync complete"),
-                     QStringLiteral("%1 files, %2").arg(report.copied).arg(SyncEngine::formatBytes(report.copiedBytes)));
+            setState(State::Done, tr("Sync complete"),
+                     tr("Files: %1, %2").arg(report.copied).arg(SyncEngine::formatBytes(report.copiedBytes)));
         updateLastSync();
     }
 
@@ -917,7 +956,7 @@ void MainWindow::setState(State state, const QString& headline, const QString& d
     m_orb->setSpinning(busy);
     m_rescanButton->setVisible(!busy && state != State::NoDevice);
     m_syncButton->setEnabled(state != State::NoDevice && state != State::UpToDate);
-    m_syncButton->setText(busy ? QStringLiteral("Cancel") : QStringLiteral("Sync now"));
+    m_syncButton->setText(busy ? tr("Cancel") : tr("Sync now"));
     m_syncButton->setProperty("busy", busy);
     m_syncButton->style()->unpolish(m_syncButton);
     m_syncButton->style()->polish(m_syncButton);
@@ -927,47 +966,47 @@ void MainWindow::setState(State state, const QString& headline, const QString& d
     case State::NoDevice:
         m_orb->setColor(theme::kIdle);
         m_orb->setCenterText(QString(), QString());
-        m_headline->setText(QStringLiteral("Waiting for your phone"));
-        m_detail->setText(QStringLiteral("Connect it over USB and allow file transfer."));
-        m_progressLabel->setText(QStringLiteral("Idle"));
+        m_headline->setText(tr("Waiting for your phone"));
+        m_detail->setText(tr("Connect it over USB and allow file transfer."));
+        m_progressLabel->setText(tr("Idle"));
         break;
     case State::WifiReceiving:
         m_orb->setColor(theme::kAccent);
         m_headline->setText(headline);
         m_detail->setText(detail);
         m_syncButton->setEnabled(false);
-        m_syncButton->setText(QStringLiteral("Receiving..."));
+        m_syncButton->setText(tr("Receiving..."));
         m_rescanButton->setVisible(false);
         break;
     case State::Scanning:
         m_orb->setColor(theme::kAccent);
         m_orb->setCenterText(QString(), QString());
-        m_headline->setText(QStringLiteral("Looking for new photos"));
-        m_detail->setText(QStringLiteral("Comparing the camera roll with the archive"));
+        m_headline->setText(tr("Looking for new photos"));
+        m_detail->setText(tr("Comparing the camera roll with the archive"));
         break;
     case State::Syncing:
         m_orb->setColor(theme::kAccent);
-        m_headline->setText(QStringLiteral("Syncing"));
-        m_detail->setText(QStringLiteral("Keep the phone connected"));
+        m_headline->setText(tr("Syncing"));
+        m_detail->setText(tr("Keep the phone connected"));
         break;
     case State::Ready:
         m_orb->setColor(theme::kAccent);
         m_headline->setText(headline);
         m_detail->setText(detail);
-        m_progressLabel->setText(QStringLiteral("Ready"));
+        m_progressLabel->setText(tr("Ready"));
         break;
     case State::UpToDate:
         m_orb->setColor(theme::kAccent);
-        m_orb->setCenterText(QStringLiteral("0"), QStringLiteral("new"));
-        m_headline->setText(QStringLiteral("All caught up"));
-        m_detail->setText(QStringLiteral("Every camera file is already in the archive"));
-        m_progressLabel->setText(QStringLiteral("Up to date"));
+        m_orb->setCenterText(QStringLiteral("0"), tr("new"));
+        m_headline->setText(tr("Nothing new to copy"));
+        m_detail->setText(tr("Every camera file is already in the archive"));
+        m_progressLabel->setText(tr("Up to date"));
         break;
     case State::Done:
         m_orb->setColor(theme::kAccent);
         m_headline->setText(headline);
         m_detail->setText(detail);
-        m_progressLabel->setText(QStringLiteral("Done"));
+        m_progressLabel->setText(tr("Done"));
         break;
     case State::Error:
         m_orb->setColor(theme::kWarn);

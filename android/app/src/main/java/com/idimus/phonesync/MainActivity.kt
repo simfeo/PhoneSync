@@ -1,7 +1,9 @@
 package com.idimus.phonesync
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -63,6 +65,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -152,14 +155,14 @@ private fun PhoneSyncScreen(permissionsGranted: Boolean, onGrant: () -> Unit) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("PhoneSync", color = TextMain, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                    Text("Camera roll to your PC", color = Muted, fontSize = 13.sp)
+                    Text(stringResource(R.string.app_name), color = TextMain, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.tagline), color = Muted, fontSize = 13.sp)
                 }
                 when {
-                    !permissionsGranted -> StatusPill("Needs access", Warn)
-                    progress.running -> StatusPill("Syncing", Accent)
+                    !permissionsGranted -> StatusPill(stringResource(R.string.pill_needs_access), Warn)
+                    progress.running -> StatusPill(stringResource(R.string.pill_syncing), Accent)
                     pc != null -> StatusPill(pc!!.name, Accent)
-                    else -> StatusPill("Not paired", Idle)
+                    else -> StatusPill(stringResource(R.string.pill_not_paired), Idle)
                 }
             }
 
@@ -178,18 +181,20 @@ private fun PhoneSyncScreen(permissionsGranted: Boolean, onGrant: () -> Unit) {
                         lastSync != null && pc != null -> lastSync!!.files.toString()
                         else -> ""
                     },
-                    small = if (progress.running) "sending" else "last sync",
+                    small = stringResource(if (progress.running) R.string.orb_sending else R.string.orb_last_sync),
                 )
             }
 
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 val (headline, detail) = when {
-                    !permissionsGranted -> "Allow access to photos" to "PhoneSync reads your camera roll so it can send new shots to your PC."
-                    pc == null -> "Pair with your PC" to "Open PhoneSync on Windows and choose \"Pair a phone over Wi-Fi\"."
+                    !permissionsGranted -> stringResource(R.string.headline_allow) to stringResource(R.string.detail_allow)
+                    pc == null -> stringResource(R.string.headline_pair) to stringResource(R.string.detail_pair)
                     progress.running -> progress.stage to progress.file
-                    !pcConnected -> "Disconnected" to "Syncing with ${pc!!.name} is off. Tap Connected below to turn it back on."
-                    progress.result != null -> (if (progress.failed) "Sync did not finish" else "Done") to progress.result!!
-                    else -> "Ready" to "Tap Sync now when you are on the same network as ${pc!!.name}."
+                    !pcConnected -> stringResource(R.string.headline_disconnected) to
+                        stringResource(R.string.detail_disconnected, pc!!.name)
+                    progress.result != null ->
+                        stringResource(if (progress.failed) R.string.headline_failed else R.string.headline_done) to progress.result!!
+                    else -> stringResource(R.string.headline_ready) to stringResource(R.string.detail_ready, pc!!.name)
                 }
                 Text(headline, color = TextMain, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 if (detail.isNotEmpty()) {
@@ -198,11 +203,11 @@ private fun PhoneSyncScreen(permissionsGranted: Boolean, onGrant: () -> Unit) {
                 }
                 Spacer(Modifier.height(16.dp))
                 when {
-                    !permissionsGranted -> PrimaryButton("Grant access", onGrant)
+                    !permissionsGranted -> PrimaryButton(stringResource(R.string.button_grant), onGrant)
                     pc == null -> {}
-                    progress.running -> GhostButton("Cancel") { Sync.cancel(context) }
+                    progress.running -> GhostButton(stringResource(R.string.button_cancel)) { Sync.cancel(context) }
                     !pcConnected -> {}
-                    else -> PrimaryButton("Sync now") { Sync.now(context) }
+                    else -> PrimaryButton(stringResource(R.string.button_sync_now)) { Sync.now(context) }
                 }
             }
 
@@ -210,11 +215,11 @@ private fun PhoneSyncScreen(permissionsGranted: Boolean, onGrant: () -> Unit) {
                 if (pc == null) PairCard() else ComputerCard(pc!!)
 
                 if (pc != null) {
-                    Card("AUTOMATIC SYNC") {
+                    Card(stringResource(R.string.section_auto)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("Sync in the background", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                                Text("About every 15 minutes on Wi-Fi, when PhoneSync runs on the PC.", color = Muted, fontSize = 12.sp)
+                                Text(stringResource(R.string.auto_label), color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                                Text(stringResource(R.string.auto_detail), color = Muted, fontSize = 12.sp)
                             }
                             Spacer(Modifier.width(12.dp))
                             Switch(
@@ -229,19 +234,21 @@ private fun PhoneSyncScreen(permissionsGranted: Boolean, onGrant: () -> Unit) {
                     }
                 }
 
-                Card("LAST SYNC") {
+                Card(stringResource(R.string.section_last_sync)) {
                     val s = lastSync
-                    if (s == null) Text("Never", color = Muted, fontSize = 14.sp)
+                    if (s == null) Text(stringResource(R.string.never), color = Muted, fontSize = 14.sp)
                     else {
                         Text(formatDate(s.at), color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                        Text("${s.files} files to ${s.computer}", color = Muted, fontSize = 13.sp)
+                        Text(stringResource(R.string.last_sync_files, s.files, s.computer), color = Muted, fontSize = 13.sp)
                         if (s.folder.isNotEmpty()) Text(s.folder, color = Accent, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
                     }
                 }
             }
 
+            AboutCard()
+
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text("Quit", color = Muted, fontSize = 14.sp, modifier = Modifier
+                Text(stringResource(R.string.button_quit), color = Muted, fontSize = 14.sp, modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .clickable {
                         // Stops a sync in progress; the automatic sync setting is left as it is.
@@ -260,20 +267,22 @@ private fun ComputerCard(pc: PairedPc) {
     var menuOpen by remember { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
 
-    Card("COMPUTER") {
+    Card(stringResource(R.string.section_computer)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(pc.name, color = TextMain, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                 Text("${pc.host}:${pc.port}", color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
             }
-            ToggleChip(if (connected) "Connected" else "Disconnected", connected) { AppState.setPcConnected(!connected) }
+            ToggleChip(stringResource(if (connected) R.string.state_connected else R.string.state_disconnected), connected) {
+                AppState.setPcConnected(!connected)
+            }
             Box {
-                Text("⋮", color = Muted, fontSize = 22.sp, modifier = Modifier
+                Text(Char(0x22EE).toString(), color = Muted, fontSize = 22.sp, modifier = Modifier
                     .clip(CircleShape)
                     .clickable { menuOpen = true }
                     .padding(horizontal = 12.dp, vertical = 4.dp))
                 DropdownMenu(menuOpen, { menuOpen = false }, containerColor = Color(0xFF1B2233)) {
-                    DropdownMenuItem(text = { Text("Forget this PC", color = TextMain) }, onClick = {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.menu_forget), color = TextMain) }, onClick = {
                         menuOpen = false
                         confirmForget = true
                     })
@@ -286,13 +295,51 @@ private fun ComputerCard(pc: PairedPc) {
         AlertDialog(
             onDismissRequest = { confirmForget = false },
             containerColor = Color(0xFF1B2233),
-            title = { Text("Forget ${pc.name}?", color = TextMain) },
-            text = { Text("You will have to pair again to sync with this PC.", color = Muted) },
-            confirmButton = { TextButton({ confirmForget = false; AppState.savePc(null) }) { Text("Forget", color = Warn) } },
-            dismissButton = { TextButton({ confirmForget = false }) { Text("Cancel", color = TextMain) } },
+            title = { Text(stringResource(R.string.forget_title, pc.name), color = TextMain) },
+            text = { Text(stringResource(R.string.forget_text), color = Muted) },
+            confirmButton = {
+                TextButton({ confirmForget = false; AppState.savePc(null) }) { Text(stringResource(R.string.forget_confirm), color = Warn) }
+            },
+            dismissButton = { TextButton({ confirmForget = false }) { Text(stringResource(R.string.button_cancel), color = TextMain) } },
         )
     }
 }
+
+@Composable
+private fun AboutCard() {
+    val context = LocalContext.current
+    var showLicenses by remember { mutableStateOf(false) }
+    val version = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: ""
+    }
+
+    Card(stringResource(R.string.section_about)) {
+        Text(stringResource(R.string.version, version), color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Text("Copyright 2026 simfeo", color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(6.dp))
+        Text(stringResource(R.string.license_line), color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(12.dp))
+        Row {
+            GhostButton(stringResource(R.string.source_code)) {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_URL)))
+            }
+            Spacer(Modifier.width(8.dp))
+            GhostButton(stringResource(R.string.oss_licenses)) { showLicenses = true }
+        }
+    }
+
+    if (showLicenses) {
+        AlertDialog(
+            onDismissRequest = { showLicenses = false },
+            containerColor = Color(0xFF1B2233),
+            title = { Text(stringResource(R.string.oss_licenses), color = TextMain) },
+            text = { Text(stringResource(R.string.oss_text), color = Muted) },
+            confirmButton = { TextButton({ showLicenses = false }) { Text(stringResource(R.string.button_close), color = TextMain) } },
+        )
+    }
+}
+
+private const val SOURCE_URL = "https://github.com/simfeo/PhoneSync"
 
 @Composable
 private fun ToggleChip(text: String, on: Boolean, onClick: () -> Unit) {
@@ -339,21 +386,21 @@ private fun PairCard() {
             result.onSuccess {
                 AppState.savePc(PairedPc(it.getString("id"), it.optString("name", target.name), target.host, target.port, it.getString("token")))
             }.onFailure {
-                error = if (it is PcError && it.status == 403) "Wrong or expired code" else "Could not reach the PC: ${it.message}"
+                error = if (it is PcError && it.status == 403) context.getString(R.string.wrong_code)
+                else context.getString(R.string.cannot_reach, it.message ?: "")
             }
         }
     }
 
-    Card("PAIR WITH A PC") {
+    Card(stringResource(R.string.section_pair)) {
         val target = selected
         if (target == null) {
-            Text("Start PhoneSync on Windows, then find it on this network.", color = Muted, fontSize = 13.sp)
+            Text(stringResource(R.string.pair_intro), color = Muted, fontSize = 13.sp)
             Spacer(Modifier.height(12.dp))
-            PrimaryButton(if (searching) "Searching..." else "Find PCs") { if (!searching) search() }
+            PrimaryButton(stringResource(if (searching) R.string.searching else R.string.button_find)) { if (!searching) search() }
             found?.let { list ->
                 Spacer(Modifier.height(12.dp))
-                if (list.isEmpty()) Text("No PC answered. Check that both are on the same Wi-Fi, or type the address below.",
-                    color = Warn, fontSize = 13.sp)
+                if (list.isEmpty()) Text(stringResource(R.string.no_pc_found), color = Warn, fontSize = 13.sp)
                 list.forEach { pc ->
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { selected = pc }.padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically) {
@@ -361,31 +408,33 @@ private fun PairCard() {
                             Text(pc.name, color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                             Text(pc.host, color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
                         }
-                        Text("Pair", color = Accent, fontSize = 14.sp)
+                        Text(stringResource(R.string.pair_action), color = Accent, fontSize = 14.sp)
                     }
                 }
             }
             Spacer(Modifier.height(14.dp))
-            Text("Or by address (for VPN)", color = Muted, fontSize = 12.sp)
+            Text(stringResource(R.string.by_address), color = Muted, fontSize = 12.sp)
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Field(address, { address = it }, "192.168.0.22", KeyboardType.Uri, Modifier.weight(1f))
+                Field(address, { address = it }, "192.168.1.10", KeyboardType.Uri, Modifier.weight(1f))
                 Spacer(Modifier.width(8.dp))
-                GhostButton("Next") {
+                GhostButton(stringResource(R.string.button_next)) {
                     val host = address.trim().substringBefore(':')
                     val port = address.trim().substringAfter(':', "").toIntOrNull() ?: PC_HTTP_PORT
                     if (host.isNotEmpty()) selected = FoundPc("", host, host, port)
                 }
             }
         } else {
-            Text("Enter the code shown by PhoneSync on ${target.name}.", color = Muted, fontSize = 13.sp)
+            Text(stringResource(R.string.enter_code, target.name), color = Muted, fontSize = 13.sp)
             Spacer(Modifier.height(10.dp))
             Field(code, { code = it.filter(Char::isDigit).take(6) }, "000000", KeyboardType.Number, Modifier.fillMaxWidth(), big = true)
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PrimaryButton(if (busy) "Pairing..." else "Pair") { if (!busy && code.length == 6) pair(target) }
+                PrimaryButton(stringResource(if (busy) R.string.pairing else R.string.pair_action)) {
+                    if (!busy && code.length == 6) pair(target)
+                }
                 Spacer(Modifier.width(12.dp))
-                GhostButton("Back") {
+                GhostButton(stringResource(R.string.button_back)) {
                     selected = null
                     code = ""
                     error = null

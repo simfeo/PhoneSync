@@ -56,14 +56,16 @@ object Sync {
 
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    override suspend fun getForegroundInfo(): ForegroundInfo = foregroundInfo("Looking for your PC", 0, 0)
+    private fun str(id: Int, vararg args: Any): String = applicationContext.getString(id, *args)
+
+    override suspend fun getForegroundInfo(): ForegroundInfo = foregroundInfo(str(R.string.work_looking_any), 0, 0)
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         AppState.init(applicationContext)
-        val pc = AppState.pc.value ?: return@withContext finish("Pair with a PC first", failed = true)
-        if (!AppState.pcConnected.value) return@withContext finish("Disconnected from ${pc.name}. Connect to sync again.")
-        runCatching { setForeground(foregroundInfo("Looking for ${pc.name}", 0, 0)) }
-        report(SyncProgress(running = true, stage = "Looking for ${pc.name}"))
+        val pc = AppState.pc.value ?: return@withContext finish(str(R.string.work_pair_first), failed = true)
+        if (!AppState.pcConnected.value) return@withContext finish(str(R.string.work_disconnected, pc.name))
+        runCatching { setForeground(foregroundInfo(str(R.string.work_looking, pc.name), 0, 0)) }
+        report(SyncProgress(running = true, stage = str(R.string.work_looking, pc.name)))
 
         try {
             val phoneId = PhoneIdentity.id(applicationContext)
@@ -74,23 +76,23 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             if (hello == null || hello.optString("id") != pc.id) {
                 // The PC may have a new address; ask the local network.
                 val found = PcLink.discover().firstOrNull { it.id == pc.id }
-                    ?: return@withContext finish("${pc.name} not found. Is PhoneSync running on the PC?", failed = true)
+                    ?: return@withContext finish(str(R.string.work_not_found, pc.name), failed = true)
                 target = pc.copy(host = found.host, port = found.port)
                 AppState.savePc(target)
                 client = PcClient(target.host, target.port, target.token, phoneId, phoneName)
                 hello = client.hello()
             }
             if (!hello.optBoolean("paired"))
-                return@withContext finish("${pc.name} does not know this phone any more. Pair again.", failed = true)
+                return@withContext finish(str(R.string.work_unknown_phone, pc.name), failed = true)
             if (hello.optBoolean("paused"))
-                return@withContext finish("${pc.name} has paused syncing from this phone")
+                return@withContext finish(str(R.string.work_paused, pc.name))
 
-            report(SyncProgress(running = true, stage = "Reading camera roll"))
+            report(SyncProgress(running = true, stage = str(R.string.work_reading)))
             val pathsJson = hello.optJSONArray("paths")
             val paths = (0 until (pathsJson?.length() ?: 0)).map { pathsJson!!.getString(it) }.ifEmpty { listOf("DCIM/Camera") }
             val files = MediaIndex.list(applicationContext, paths)
 
-            report(SyncProgress(running = true, stage = "Comparing with the archive on ${pc.name}"))
+            report(SyncProgress(running = true, stage = str(R.string.work_comparing, pc.name)))
             val offer = client.offer(files)
             val session = offer.getString("session")
             val folder = offer.optString("folder")
@@ -99,7 +101,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             val wanted = (0 until wantJson.length()).mapNotNull { byId[wantJson.getString(it)] }
             if (wanted.isEmpty()) {
                 client.done(session)
-                return@withContext finish("Everything is already on ${pc.name}")
+                return@withContext finish(str(R.string.work_up_to_date, pc.name))
             }
 
             val totalBytes = wanted.sumOf { it.size }
@@ -108,8 +110,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             var failed = 0
             for ((index, file) in wanted.withIndex()) {
                 if (isStopped) break
-                report(SyncProgress(true, "Sending to ${pc.name}", file.name, index, wanted.size, doneBytes, totalBytes))
-                runCatching { setForeground(foregroundInfo("Sending ${index + 1} of ${wanted.size}", index, wanted.size)) }
+                report(SyncProgress(true, str(R.string.work_sending, pc.name), file.name, index, wanted.size, doneBytes, totalBytes))
+                runCatching { setForeground(foregroundInfo(str(R.string.work_sending_count, index + 1, wanted.size), index, wanted.size)) }
                 val opened = MediaIndex.open(applicationContext, file.id)
                 if (opened == null) {
                     failed++
@@ -130,18 +132,18 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             runCatching { client.done(session) }
             if (copied > 0) AppState.recordSync(pc.name, copied, folder)
             when {
-                isStopped -> finish("Stopped after $copied files")
-                failed > 0 -> finish("Sent $copied files, $failed failed. They will be retried next time.", failed = true)
-                else -> finish("Sent $copied files to $folder")
+                isStopped -> finish(str(R.string.work_stopped, copied))
+                failed > 0 -> finish(str(R.string.work_partial, copied, failed), failed = true)
+                else -> finish(str(R.string.work_sent, copied, folder))
             }
         } catch (e: PcError) {
             when {
-                e.status == 403 && e.message == "paused" -> finish("${pc.name} has paused syncing from this phone")
-                e.status == 409 -> finish("${pc.name} is busy with another sync", failed = true)
-                else -> finish("PC refused: ${e.message}", failed = true)
+                e.status == 403 && e.message == "paused" -> finish(str(R.string.work_paused, pc.name))
+                e.status == 409 -> finish(str(R.string.work_busy, pc.name), failed = true)
+                else -> finish(str(R.string.work_refused, e.message ?: ""), failed = true)
             }
         } catch (e: Exception) {
-            finish("Connection lost: ${e.message ?: e.javaClass.simpleName}", failed = true)
+            finish(str(R.string.work_lost, e.message ?: e.javaClass.simpleName), failed = true)
         }
     }
 
@@ -157,12 +159,12 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
     private fun foregroundInfo(text: String, done: Int, total: Int): ForegroundInfo {
         val manager = applicationContext.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Sync progress", NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, str(R.string.notify_channel), NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(applicationContext, 0,
             Intent(applicationContext, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val notification = Notification.Builder(applicationContext, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_sync)
-            .setContentTitle("PhoneSync")
+            .setContentTitle(str(R.string.app_name))
             .setContentText(text)
             .setContentIntent(open)
             .setOngoing(true)

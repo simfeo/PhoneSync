@@ -6,6 +6,7 @@
 #include <PortableDeviceApi.h>
 #include <wrl/client.h>
 
+#include <QCoreApplication>
 #include <QFile>
 #include <QHash>
 #include <QRegularExpression>
@@ -319,8 +320,8 @@ bool MtpDevice::open(const QString& deviceId, QString* error)
         if (error)
         {
             *error = hr == E_ACCESSDENIED
-                ? QStringLiteral("Access denied. Unlock the phone and allow file transfer (MTP).")
-                : QStringLiteral("Cannot open device (%1)").arg(hrText(hr));
+                ? QCoreApplication::translate("MtpDevice", "Access denied. Unlock the phone and allow file transfer (MTP).")
+                : QCoreApplication::translate("MtpDevice", "Cannot open device (%1)").arg(hrText(hr));
         }
         d->device.Reset();
         return false;

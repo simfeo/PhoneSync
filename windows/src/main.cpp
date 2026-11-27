@@ -4,7 +4,9 @@
 #include <QApplication>
 #include <QFile>
 #include <QFont>
+#include <QLocale>
 #include <QTimer>
+#include <QTranslator>
 
 #include <cstring>
 
@@ -62,9 +64,27 @@ int main(int argc, char** argv)
     ComScope com(true);
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("PhoneSync"));
+    QApplication::setApplicationVersion(QStringLiteral(PHONESYNC_VERSION));
     QApplication::setQuitOnLastWindowClosed(false);
+
+    // The app's own strings come from resources; Qt's (standard dialog buttons) from the
+    // translations folder windeployqt puts next to the exe.
+    // PHONESYNC_LANG=de etc. shows another language without changing Windows settings.
+    const QString forcedLanguage = qEnvironmentVariable("PHONESYNC_LANG");
+    if (!forcedLanguage.isEmpty())
+        QLocale::setDefault(QLocale(forcedLanguage));
+    QTranslator appTranslator;
+    QTranslator qtTranslator;
+    if (appTranslator.load(QLocale(), QStringLiteral("phonesync"), QStringLiteral("_"), QStringLiteral(":/i18n")))
+        QApplication::installTranslator(&appTranslator);
+    if (qtTranslator.load(QLocale(), QStringLiteral("qtbase"), QStringLiteral("_"),
+                          QApplication::applicationDirPath() + QStringLiteral("/translations")))
+        QApplication::installTranslator(&qtTranslator);
     QApplication::setStyle(QStringLiteral("Fusion"));
-    QFont font(QStringLiteral("Segoe UI Variable Text"));
+    QFont font;
+    // Segoe has no CJK glyphs; the rest are the Windows UI fonts for Japanese, Korean, Chinese.
+    font.setFamilies({ QStringLiteral("Segoe UI Variable Text"), QStringLiteral("Segoe UI"), QStringLiteral("Yu Gothic UI"),
+                       QStringLiteral("Malgun Gothic"), QStringLiteral("Microsoft YaHei UI") });
     font.setPointSizeF(9.5);
     QApplication::setFont(font);
 

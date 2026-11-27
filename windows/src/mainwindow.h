@@ -95,6 +95,7 @@ private:
     void setupTray();
     void showPairingDialog();
     void showPhonesDialog();
+    void showAboutDialog();
     void bringToFront();
     void quitApp();
     void setDateManually(const QDate& date);

@@ -56,6 +56,7 @@ int runCli(int argc, char** argv)
     parser.AddArgument(CreateNamedArgument("a", "all", 0).SetRequired(false)
         .SetHelp("Copy every file missing from the archive, however old"));
     parser.AddArgument(CreateNamedArgument("n", "dry-run", 0).SetRequired(false).SetHelp("Show what would be copied"));
+    parser.AddArgument(CreateNamedArgument("v", "version", 0).SetRequired(false).SetHelp("Show version and license"));
     parser.AddArgument(CreateNamedArgument("", "remember", 0).SetRequired(false)
         .SetHelp("Save --root, --folder and --source as defaults"));
 
@@ -66,6 +67,12 @@ int runCli(int argc, char** argv)
         err(str(args.GetErrorString()));
         out(str(parser.GetHelp(100)));
         return 2;
+    }
+    if (has(args, "version"))
+    {
+        out(QStringLiteral("PhoneSync " PHONESYNC_VERSION "\nCopyright 2026 simfeo\n"
+                           "PolyForm Noncommercial License 1.0.0, https://github.com/simfeo/PhoneSync"));
+        return 0;
     }
     if (has(args, "help"))
     {

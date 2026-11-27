@@ -78,3 +78,25 @@ cd android
 To sign release builds, copy `android/keystore.properties.example` to
 `android/keystore.properties` (ignored by git) and fill in the keystore path, alias and
 passwords. Without it the release is left unsigned.
+
+## Languages
+
+Both apps follow the system language: English, German, Spanish, French, Italian,
+Japanese, Korean, Portuguese, Ukrainian and Chinese (Simplified). On Windows,
+`PHONESYNC_LANG=de` (or any other code) shows a language without changing Windows settings.
+
+Translations are machine-made with DeepL and corrected by hand where needed. After adding
+or changing texts:
+
+```
+cmake --build windows/build --target update_translations
+python tools/translate.py --key <file with the DeepL API key>
+```
+
+The script only fills in missing entries, so hand corrections are kept.
+
+## License
+
+PhoneSync is free for non-commercial use under the
+[PolyForm Noncommercial License 1.0.0](LICENSE.md). Third-party components and their
+licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

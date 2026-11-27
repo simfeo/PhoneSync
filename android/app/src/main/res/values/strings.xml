@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">PhoneSync</string>
+    <string name="tagline">Camera roll to your PC</string>
+
+    <string name="pill_needs_access">Needs access</string>
+    <string name="pill_syncing">Syncing</string>
+    <string name="pill_not_paired">Not paired</string>
+    <string name="orb_sending">sending</string>
+    <string name="orb_last_sync">last sync</string>
+
+    <string name="headline_allow">Allow access to photos</string>
+    <string name="detail_allow">PhoneSync reads your camera roll so it can send new shots to your PC.</string>
+    <string name="headline_pair">Pair with your PC</string>
+    <string name="detail_pair">Open PhoneSync on Windows and choose \"Wi-Fi phones\", then \"Pair a new phone\".</string>
+    <string name="headline_disconnected">Disconnected</string>
+    <string name="detail_disconnected">Syncing with %1$s is off. Tap Disconnected below to turn it back on.</string>
+    <string name="headline_done">Done</string>
+    <string name="headline_failed">Sync did not finish</string>
+    <string name="headline_ready">Ready</string>
+    <string name="detail_ready">Tap Sync now when you are on the same network as %1$s.</string>
+
+    <string name="button_grant">Grant access</string>
+    <string name="button_cancel">Cancel</string>
+    <string name="button_sync_now">Sync now</string>
+    <string name="button_quit">Quit</string>
+
+    <string name="section_auto">AUTOMATIC SYNC</string>
+    <string name="auto_label">Sync in the background</string>
+    <string name="auto_detail">About every 15 minutes on Wi-Fi, when PhoneSync runs on the PC.</string>
+
+    <string name="section_last_sync">LAST SYNC</string>
+    <string name="never">Never</string>
+    <string name="last_sync_files">%1$d files to %2$s</string>
+
+    <string name="section_computer">COMPUTER</string>
+    <string name="state_connected">Connected</string>
+    <string name="state_disconnected">Disconnected</string>
+    <string name="menu_forget">Forget this PC</string>
+    <string name="forget_title">Forget %1$s?</string>
+    <string name="forget_text">You will have to pair again to sync with this PC.</string>
+    <string name="forget_confirm">Forget</string>
+
+    <string name="section_pair">PAIR WITH A PC</string>
+    <string name="pair_intro">Start PhoneSync on Windows, then find it on this network.</string>
+    <string name="button_find">Find PCs</string>
+    <string name="searching">Searching...</string>
+    <string name="no_pc_found">No PC answered. Check that both are on the same Wi-Fi, or type the address below.</string>
+    <string name="pair_action">Pair</string>
+    <string name="by_address">Or by address (for VPN)</string>
+    <string name="button_next">Next</string>
+    <string name="enter_code">Enter the code shown by PhoneSync on %1$s.</string>
+    <string name="pairing">Pairing...</string>
+    <string name="button_back">Back</string>
+    <string name="wrong_code">Wrong or expired code</string>
+    <string name="cannot_reach">Could not reach the PC: %1$s</string>
+
+    <string name="section_about">ABOUT</string>
+    <string name="version">Version %1$s</string>
+    <string name="license_line">Free for non-commercial use under the PolyForm Noncommercial License 1.0.0.</string>
+    <string name="source_code">Source code</string>
+    <string name="oss_licenses">Open-source licenses</string>
+    <string name="oss_text">PhoneSync uses Jetpack Compose, AndroidX and Kotlin coroutines, licensed under the Apache License 2.0.</string>
+    <string name="button_close">Close</string>
+
+    <string name="notify_channel">Sync progress</string>
+    <string name="work_pair_first">Pair with a PC first</string>
+    <string name="work_disconnected">Disconnected from %1$s. Connect to sync again.</string>
+    <string name="work_looking">Looking for %1$s</string>
+    <string name="work_looking_any">Looking for your PC</string>
+    <string name="work_not_found">%1$s not found. Is PhoneSync running on the PC?</string>
+    <string name="work_unknown_phone">%1$s does not know this phone any more. Pair again.</string>
+    <string name="work_paused">%1$s has paused syncing from this phone</string>
+    <string name="work_reading">Reading camera roll</string>
+    <string name="work_comparing">Comparing with the archive on %1$s</string>
+    <string name="work_up_to_date">Everything is already on %1$s</string>
+    <string name="work_sending">Sending to %1$s</string>
+    <string name="work_sending_count">Sending %1$d of %2$d</string>
+    <string name="work_stopped">Stopped after %1$d files</string>
+    <string name="work_partial">Sent %1$d files, %2$d failed. They will be retried next time.</string>
+    <string name="work_sent">Sent %1$d files to %2$s</string>
+    <string name="work_busy">%1$s is busy with another sync</string>
+    <string name="work_refused">PC refused: %1$s</string>
+    <string name="work_lost">Connection lost: %1$s</string>
+</resources>

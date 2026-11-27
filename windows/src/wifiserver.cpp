@@ -74,7 +74,7 @@ bool WifiServer::start(QString* errorText)
     if (!m_tcp->listen(QHostAddress::AnyIPv4, kHttpPort))
     {
         if (errorText)
-            *errorText = QStringLiteral("Cannot listen on port %1: %2").arg(kHttpPort).arg(m_tcp->errorString());
+            *errorText = tr("Cannot listen on port %1: %2").arg(kHttpPort).arg(m_tcp->errorString());
         return false;
     }
     connect(m_tcp, &QTcpServer::newConnection, this, &WifiServer::onNewConnection);
@@ -83,7 +83,7 @@ bool WifiServer::start(QString* errorText)
     if (!m_udp->bind(QHostAddress::AnyIPv4, kDiscoveryPort, QUdpSocket::ShareAddress))
     {
         if (errorText)
-            *errorText = QStringLiteral("Cannot listen for phones on UDP %1").arg(kDiscoveryPort);
+            *errorText = tr("Cannot listen for phones on UDP %1").arg(kDiscoveryPort);
         return false;
     }
     connect(m_udp, &QUdpSocket::readyRead, this, &WifiServer::onDatagram);
@@ -137,7 +137,7 @@ void WifiServer::onNewConnection()
                     it->upload->remove();
                     delete it->upload;
                     ++m_session.failed;
-                    emit log(QStringLiteral("Upload of %1 interrupted").arg(it->uploadId));
+                    emit log(tr("Upload of %1 interrupted").arg(it->uploadId));
                 }
                 m_connections.erase(it);
             }
@@ -275,7 +275,7 @@ void WifiServer::dispatch(QTcpSocket* socket, Connection& c)
         m_settings.setPhoneConnected(phoneId, true);
         m_pairingCode.clear();
         emit phonesChanged();
-        emit log(QStringLiteral("Paired with %1").arg(name));
+        emit log(tr("Paired with %1").arg(name));
         emit paired(name);
         return respond(socket, c, 200, json({ { QStringLiteral("token"), token },
                                               { QStringLiteral("id"), m_settings.pcId() },
@@ -329,7 +329,7 @@ void WifiServer::dispatch(QTcpSocket* socket, Connection& c)
         m_session.id = QUuid::createUuid().toString(QUuid::Id128);
         m_session.phone = phone;
         m_session.lastActivity = QDateTime::currentDateTime();
-        emit log(QStringLiteral("%1 offered %2 files, %3 new").arg(phone.name).arg(files.size()).arg(want.size()));
+        emit log(tr("%1 offered %2 files, %3 new").arg(phone.name).arg(files.size()).arg(want.size()));
         if (m_session.active)
             emit sessionStarted(phone.name, want.size(), m_session.plan.bytes, m_session.plan.destDir);
 
@@ -399,7 +399,7 @@ void WifiServer::finishUpload(QTcpSocket* socket, Connection& c)
     else
     {
         ++m_session.failed;
-        emit log(QStringLiteral("Failed %1: %2").arg(file.name, errorText));
+        emit log(tr("Failed %1: %2").arg(file.name, errorText));
         respond(socket, c, 500, error(errorText));
     }
 }
@@ -409,7 +409,7 @@ void WifiServer::endSession(bool timedOut)
     if (!m_session.active)
         return;
     if (timedOut)
-        emit log(QStringLiteral("%1 stopped responding").arg(m_session.phone.name));
+        emit log(tr("%1 stopped responding").arg(m_session.phone.name));
     const Session done = m_session;
     m_session = Session{};
     if (done.copied == 0)
