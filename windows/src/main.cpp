@@ -77,7 +77,7 @@ int main(int argc, char** argv)
     QTranslator qtTranslator;
     if (appTranslator.load(QLocale(), QStringLiteral("phonesync"), QStringLiteral("_"), QStringLiteral(":/i18n")))
         QApplication::installTranslator(&appTranslator);
-    if (qtTranslator.load(QLocale(), QStringLiteral("qtbase"), QStringLiteral("_"),
+    if (qtTranslator.load(QLocale(), QStringLiteral("qt"), QStringLiteral("_"),
                           QApplication::applicationDirPath() + QStringLiteral("/translations")))
         QApplication::installTranslator(&qtTranslator);
     QApplication::setStyle(QStringLiteral("Fusion"));
