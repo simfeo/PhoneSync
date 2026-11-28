@@ -1,23 +1,22 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
 android {
-    namespace 'com.idimus.phonesync'
-    compileSdk 36
+    namespace = 'com.idimus.phonesync'
+    compileSdk = 36
 
     defaultConfig {
-        applicationId "com.idimus.phonesync"
-        minSdk 29
-        targetSdk 36
-        // -PappVersion=1.2.3 from the release workflow; the code packs it as 1_02_03 so
-        // every later version installs over an earlier one.
+        applicationId = 'com.idimus.phonesync'
+        minSdk = 29
+        targetSdk = 36
+        // Build with -PappVersion=1.2.3; the code packs it as 1_02_03 so every later version
+        // installs over an earlier one.
         def appVersion = (findProperty('appVersion') ?: '1.0.0').toString()
         def parts = (appVersion.tokenize('.-') + ['0', '0', '0']).take(3).collect { it.isInteger() ? it.toInteger() : 0 }
-        versionCode parts[0] * 10000 + parts[1] * 100 + parts[2]
-        versionName appVersion
+        versionCode = parts[0] * 10000 + parts[1] * 100 + parts[2]
+        versionName = appVersion
     }
 
     // Release signing reads android/keystore.properties, which git ignores (see
@@ -30,36 +29,30 @@ android {
     signingConfigs {
         release {
             if (keystorePropsFile.exists()) {
-                storeFile file(keystoreProps['storeFile'])
-                storePassword keystoreProps['storePassword']
-                keyAlias keystoreProps['keyAlias']
-                keyPassword keystoreProps['keyPassword']
+                storeFile = file(keystoreProps['storeFile'])
+                storePassword = keystoreProps['storePassword']
+                keyAlias = keystoreProps['keyAlias']
+                keyPassword = keystoreProps['keyPassword']
             }
         }
     }
 
     buildTypes {
         release {
-            minifyEnabled true
-            shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
-            if (signingConfigs.release.storeFile) signingConfig signingConfigs.release
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (signingConfigs.release.storeFile) signingConfig = signingConfigs.release
         }
     }
 
     buildFeatures {
-        compose true
+        compose = true
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
-}
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 }
 
@@ -71,5 +64,5 @@ dependencies {
     implementation 'androidx.activity:activity-compose:1.10.1'
     implementation 'androidx.core:core-ktx:1.16.0'
     implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.9.2'
-    implementation 'androidx.work:work-runtime-ktx:2.10.1'
+    implementation 'androidx.work:work-runtime-ktx:2.12.0'
 }
