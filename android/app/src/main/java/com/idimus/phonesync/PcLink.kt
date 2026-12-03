@@ -67,6 +67,25 @@ object PcLink {
     }
 }
 
+// Lets the PC show which phone has the app open. Only the remembered address is tried, with no
+// discovery, and only while the PC is Connected; a sync finds the PC again if it moved.
+object Presence {
+    private fun client(context: Context): PcClient? {
+        val pc = AppState.pc.value ?: return null
+        if (!AppState.pcConnected.value) return null
+        return PcClient(pc.host, pc.port, pc.token, PhoneIdentity.id(context), PhoneIdentity.name(context))
+    }
+
+    fun ping(context: Context) {
+        runCatching { client(context)?.hello() }
+    }
+
+    fun bye(context: Context) {
+        val c = client(context) ?: return
+        Thread { runCatching { c.bye() } }.start()
+    }
+}
+
 class PcClient(
     private val host: String,
     private val port: Int,
@@ -109,6 +128,8 @@ class PcClient(
     }
 
     fun done(session: String): JSONObject = request("POST", "/api/done?session=${enc(session)}", JSONObject())
+
+    fun bye(): JSONObject = request("POST", "/api/bye", JSONObject(), timeoutMs = 2000)
 
     private fun request(method: String, path: String, body: JSONObject?, timeoutMs: Int = 15000): JSONObject {
         val conn = open(method, path, timeoutMs)

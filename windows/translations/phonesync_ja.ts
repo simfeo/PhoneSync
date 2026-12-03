@@ -236,6 +236,18 @@
         <translation>スマートフォンで「今すぐ同期」をタップして、新しい写真を送信する。</translation>
     </message>
     <message>
+        <source>%1 (Wi-Fi)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connected over Wi-Fi</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is on Wi-Fi</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>PAIRED PHONES</source>
         <translation>ペアリング済みのスマートフォン</translation>
     </message>
@@ -250,6 +262,14 @@
     <message>
         <source>Not synced yet</source>
         <translation>まだ同期されていない</translation>
+    </message>
+    <message>
+        <source>App open now</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>App not open</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Folder under the archive root</source>
@@ -302,6 +322,18 @@
     <message>
         <source>Version %1</source>
         <translation>バージョン%1</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Same as Windows</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The new language applies after PhoneSync restarts. Restart now?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Free for non-commercial use under the PolyForm Noncommercial License 1.0.0.</source>
@@ -499,6 +531,14 @@
     <message>
         <source>Cannot listen for phones on UDP %1</source>
         <translation>UDPで%1のスマートフォンからの接続を待機できない</translation>
+    </message>
+    <message>
+        <source>%1 is online</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 went offline</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Upload of %1 interrupted</source>

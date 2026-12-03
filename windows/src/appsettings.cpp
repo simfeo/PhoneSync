@@ -33,6 +33,19 @@ void AppSettings::setSources(const QStringList& sources)
     m_settings.setValue(QStringLiteral("sources"), sources);
 }
 
+QString AppSettings::language() const
+{
+    return m_settings.value(QStringLiteral("language")).toString();
+}
+
+void AppSettings::setLanguage(const QString& code)
+{
+    if (code.isEmpty())
+        m_settings.remove(QStringLiteral("language"));
+    else
+        m_settings.setValue(QStringLiteral("language"), code);
+}
+
 QString AppSettings::folderForDevice(const DeviceInfo& device) const
 {
     if (!device.serial.isEmpty())

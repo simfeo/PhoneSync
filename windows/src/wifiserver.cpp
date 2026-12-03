@@ -22,6 +22,8 @@ namespace
 {
     constexpr qint64 kMaxJsonBody = 64ll * 1024 * 1024;
     constexpr qint64 kSessionIdleMs = 120000;
+    // The phone pings every 30 s while its app is open; three missed pings mean it is gone.
+    constexpr qint64 kPresenceMs = 95000;
 
     QByteArray json(const QJsonObject& o) { return QJsonDocument(o).toJson(QJsonDocument::Compact); }
     QByteArray error(const QString& text) { return json({ { QStringLiteral("error"), text } }); }
@@ -50,8 +52,15 @@ WifiServer::WifiServer(AppSettings& settings, OptionsProvider options, std::func
     m_sessionWatch = new QTimer(this);
     m_sessionWatch->setInterval(10000);
     connect(m_sessionWatch, &QTimer::timeout, this, [this] {
-        if (m_session.active && m_session.lastActivity.msecsTo(QDateTime::currentDateTime()) > kSessionIdleMs)
+        const QDateTime now = QDateTime::currentDateTime();
+        if (m_session.active && m_session.lastActivity.msecsTo(now) > kSessionIdleMs)
             endSession(true);
+        const qsizetype before = m_online.size();
+        m_online.removeIf([&](const Presence& p) {
+            return p.lastSeen.msecsTo(now) > kPresenceMs && !(m_session.active && m_session.phone.id == p.phone.id);
+        });
+        if (m_online.size() != before)
+            emit onlineChanged();
     });
     m_sessionWatch->start();
 }
@@ -88,6 +97,49 @@ bool WifiServer::start(QString* errorText)
     }
     connect(m_udp, &QUdpSocket::readyRead, this, &WifiServer::onDatagram);
     return true;
+}
+
+QVector<DeviceInfo> WifiServer::onlinePhones() const
+{
+    QVector<DeviceInfo> phones;
+    for (const Presence& p : m_online)
+        phones << p.phone;
+    return phones;
+}
+
+void WifiServer::markSeen(const DeviceInfo& phone)
+{
+    const QDateTime now = QDateTime::currentDateTime();
+    for (Presence& p : m_online)
+    {
+        if (p.phone.id == phone.id)
+        {
+            p.lastSeen = now;
+            if (p.phone.name != phone.name)
+            {
+                p.phone.name = phone.name;
+                emit onlineChanged();
+            }
+            return;
+        }
+    }
+    m_online.append({ phone, now });
+    emit log(tr("%1 is online").arg(phone.name));
+    emit onlineChanged();
+}
+
+void WifiServer::markGone(const QString& deviceId)
+{
+    for (qsizetype i = 0; i < m_online.size(); ++i)
+    {
+        if (m_online[i].phone.id == deviceId)
+        {
+            emit log(tr("%1 went offline").arg(m_online[i].phone.name));
+            m_online.removeAt(i);
+            emit onlineChanged();
+            return;
+        }
+    }
 }
 
 QString WifiServer::startPairing()
@@ -260,7 +312,15 @@ void WifiServer::dispatch(QTcpSocket* socket, Connection& c)
     const QJsonObject body = QJsonDocument::fromJson(c.buffer.left(c.contentLength)).object();
 
     if (c.path == QLatin1String("/api/hello"))
+    {
+        DeviceInfo phone;
+        if (authorize(c, &phone))
+        {
+            m_settings.setPhoneName(phoneIdOf(phone), phone.name);
+            markSeen(phone);
+        }
         return respond(socket, c, 200, helloJson(c));
+    }
 
     if (c.method == "POST" && c.path == QLatin1String("/api/pair"))
     {
@@ -286,10 +346,19 @@ void WifiServer::dispatch(QTcpSocket* socket, Connection& c)
     if (!authorize(c, &phone))
         return respond(socket, c, 401, error(QStringLiteral("not paired")));
 
+    if (c.method == "POST" && c.path == QLatin1String("/api/bye"))
+    {
+        if (m_session.active && m_session.phone.id == phone.id)
+            endSession(false);
+        markGone(phone.id);
+        return respond(socket, c, 200, json({}));
+    }
+
     if (c.method == "POST" && c.path == QLatin1String("/api/offer"))
     {
         const QString phoneId = phoneIdOf(phone);
         m_settings.setPhoneName(phoneId, phone.name);
+        markSeen(phone);
         if (!m_settings.phoneConnected(phoneId))
             return respond(socket, c, 403, json({ { QStringLiteral("error"), QStringLiteral("paused") },
                                                   { QStringLiteral("paused"), true } }));
@@ -331,7 +400,7 @@ void WifiServer::dispatch(QTcpSocket* socket, Connection& c)
         m_session.lastActivity = QDateTime::currentDateTime();
         emit log(tr("%1 offered %2 files, %3 new").arg(phone.name).arg(files.size()).arg(want.size()));
         if (m_session.active)
-            emit sessionStarted(phone.name, want.size(), m_session.plan.bytes, m_session.plan.destDir);
+            emit sessionStarted(phone.id, phone.name, want.size(), m_session.plan.bytes, m_session.plan.destDir);
 
         const QString folder = QDir::toNativeSeparators(QDir(options.deviceFolder).filePath(m_session.plan.folderDate.toString(Qt::ISODate)));
         return respond(socket, c, 200, json({ { QStringLiteral("session"), m_session.id },

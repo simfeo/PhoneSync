@@ -64,6 +64,37 @@ namespace
     {
         return QLocale().toString(date, QStringLiteral("d MMM yyyy"));
     }
+
+    // Returns the chosen folder relative to the archive root when it lies inside it, else as
+    // an absolute path (the sync joins it with the root, which keeps an absolute path as is).
+    QString pickDeviceFolder(QWidget* parent, const QString& root, const QString& current)
+    {
+        const QString start = current.isEmpty() ? root : QDir(root).filePath(current);
+        const QString dir = QFileDialog::getExistingDirectory(parent, QCoreApplication::translate("MainWindow", "Device folder"), start);
+        if (dir.isEmpty())
+            return {};
+        const QString relative = QDir(root).relativeFilePath(dir);
+        if (relative.startsWith(QStringLiteral("..")) || QDir::isAbsolutePath(relative))
+            return QDir::toNativeSeparators(dir);
+        return QDir::toNativeSeparators(relative);
+    }
+
+    QWidget* folderRow(QLineEdit* edit, QPushButton* browse, QWidget* parent)
+    {
+        auto* row = new QWidget(parent);
+        auto* lay = new QHBoxLayout(row);
+        lay->setContentsMargins(0, 0, 0, 0);
+        lay->setSpacing(6);
+        edit->setParent(row);
+        browse->setParent(row);
+        browse->setText(QStringLiteral("..."));
+        browse->setObjectName(QStringLiteral("iconButton"));
+        browse->setCursor(Qt::PointingHandCursor);
+        browse->setFixedWidth(40);
+        lay->addWidget(edit, 1);
+        lay->addWidget(browse);
+        return row;
+    }
 }
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
@@ -129,6 +160,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
     m_poll->start();
     setupWifi();
     setupTray();
+    // Logoff, shutdown and an installer updating the app (Restart Manager) all ask through
+    // WM_QUERYENDSESSION; hiding to the tray then would block them, so quit for real.
+    connect(qApp, &QGuiApplication::commitDataRequest, this, [this] { m_quitting = true; });
 }
 
 MainWindow::~MainWindow()
@@ -310,7 +344,16 @@ QWidget* MainWindow::buildSettingsCard()
 
     m_folder = new QLineEdit(card);
     m_folder->setPlaceholderText(tr("e.g. DCIMS22"));
-    addField(tr("Device folder"), m_folder);
+    auto* browseFolder = new QPushButton(card);
+    connect(browseFolder, &QPushButton::clicked, this, [this] {
+        const QString picked = pickDeviceFolder(this, m_root->text().trimmed(), m_folder->text().trimmed());
+        if (!picked.isEmpty())
+        {
+            m_folder->setText(picked);
+            onSettingsEdited();
+        }
+    });
+    addField(tr("Device folder"), folderRow(m_folder, browseFolder, card));
 
     auto* dateRow = new QWidget(card);
     auto* dateLay = new QHBoxLayout(dateRow);
@@ -440,9 +483,29 @@ SyncOptions MainWindow::currentOptions(bool dryRun) const
     return options;
 }
 
+void MainWindow::updatePill()
+{
+    const DeviceInfo device = currentDevice();
+    if (device.id.isEmpty())
+        m_pill->setStatus(tr("Not connected"), theme::kIdle);
+    else if (device.wifi)
+        m_pill->setStatus(tr("Wi-Fi: %1").arg(device.name), theme::kAccent);
+    else
+        m_pill->setStatus(tr("Connected"), theme::kAccent);
+}
+
 void MainWindow::refreshDevices()
 {
-    const QVector<DeviceInfo> devices = wpd::listDevices();
+    QVector<DeviceInfo> devices = wpd::listDevices();
+    if (m_wifi)
+    {
+        for (const DeviceInfo& phone : m_wifi->onlinePhones())
+        {
+            const QString phoneId = phone.id.mid(int(qstrlen("wifi:")));
+            if (!m_settings.phoneToken(phoneId).isEmpty())
+                devices << phone;
+        }
+    }
     bool same = devices.size() == m_devices.size();
     for (int i = 0; same && i < devices.size(); ++i)
         same = devices[i].id == m_devices[i].id;
@@ -457,13 +520,14 @@ void MainWindow::refreshDevices()
     for (DeviceInfo& device : m_devices)
     {
         auto it = std::find_if(known.cbegin(), known.cend(), [&](const DeviceInfo& k) { return k.id == device.id; });
-        device.serial = it != known.cend() ? it->serial : wpd::readSerial(device.id);
+        if (!device.wifi)
+            device.serial = it != known.cend() ? it->serial : wpd::readSerial(device.id);
     }
     m_deviceCombo->clear();
     int select = 0;
     for (int i = 0; i < m_devices.size(); ++i)
     {
-        m_deviceCombo->addItem(m_devices[i].name);
+        m_deviceCombo->addItem(m_devices[i].wifi ? tr("%1 (Wi-Fi)").arg(m_devices[i].name) : m_devices[i].name);
         if (m_devices[i].id == previous)
             select = i;
     }
@@ -484,17 +548,29 @@ void MainWindow::onDeviceChanged()
     if (!connected)
     {
         m_deviceHint->setText(tr("Plug in the phone with a USB cable, unlock it and choose \"File transfer\"."));
-        m_pill->setStatus(tr("Not connected"), theme::kIdle);
-        if (m_state != State::Syncing)
+        updatePill();
+        if (m_state != State::Syncing && m_state != State::WifiReceiving)
             setState(State::NoDevice);
+        // Keep the archive card from describing a phone that is gone.
+        m_folder->clear();
+        updateLastSync();
+        return;
+    }
+
+    m_folder->setText(m_settings.folderForDevice(device));
+    updatePill();
+    if (device.wifi)
+    {
+        m_deviceHint->setText(tr("Connected over Wi-Fi"));
+        if (m_state != State::WifiReceiving && m_state != State::Syncing)
+            setState(State::WifiWaiting, tr("%1 is on Wi-Fi").arg(device.name),
+                     tr("Tap \"Sync now\" on the phone to send new photos."));
         updateLastSync();
         return;
     }
 
     log(tr("Connected: %1").arg(device.name));
     m_deviceHint->setText(tr("Connected over USB (MTP)"));
-    m_pill->setStatus(tr("Connected"), theme::kAccent);
-    m_folder->setText(m_settings.folderForDevice(device));
     updateLastSync();
     scheduleScan();
 }
@@ -512,7 +588,7 @@ void MainWindow::onSettingsEdited()
 
 void MainWindow::scheduleScan()
 {
-    if (currentDevice().id.isEmpty())
+    if (currentDevice().id.isEmpty() || currentDevice().wifi)
         return;
     if (m_thread)
     {
@@ -570,7 +646,17 @@ void MainWindow::setupWifi()
     log(tr("Waiting for phones on Wi-Fi, port %1").arg(kHttpPort));
 
     connect(m_wifi, &WifiServer::log, this, &MainWindow::log);
-    connect(m_wifi, &WifiServer::sessionStarted, this, [this](const QString& phone, int files, quint64 bytes, const QString& dest) {
+    connect(m_wifi, &WifiServer::onlineChanged, this, &MainWindow::refreshDevices);
+    connect(m_wifi, &WifiServer::phonesChanged, this, &MainWindow::refreshDevices);
+    connect(m_wifi, &WifiServer::sessionStarted, this,
+            [this](const QString& deviceId, const QString& phone, int files, quint64 bytes, const QString& dest) {
+        // Show the sending phone, so the archive card and last sync are about it, not the previous one.
+        refreshDevices();
+        for (int i = 0; i < m_devices.size(); ++i)
+        {
+            if (m_devices[i].id == deviceId)
+                m_deviceCombo->setCurrentIndex(i);
+        }
         m_progress->setValue(0);
         m_orb->setProgress(0);
         m_orb->setCenterText(QStringLiteral("0/%1").arg(files), tr("receiving"));
@@ -603,8 +689,7 @@ void MainWindow::setupWifi()
             setState(State::Done, tr("Synced from %1").arg(phone), summary);
         if (m_tray && !isVisible())
             m_tray->showMessage(QStringLiteral("PhoneSync"), tr("Synced from %1. %2").arg(phone, summary));
-        m_pill->setStatus(currentDevice().id.isEmpty() ? tr("Not connected") : tr("Connected"),
-                          currentDevice().id.isEmpty() ? theme::kIdle : theme::kAccent);
+        updatePill();
         updateLastSync();
     });
 }
@@ -694,20 +779,34 @@ void MainWindow::showPhonesDialog()
             auto* info = new QVBoxLayout;
             info->setSpacing(2);
             info->addWidget(makeLabel(phone.name, "phoneName", row));
-            info->addWidget(makeLabel(phone.lastSync.isValid()
+            const QString lastSync = phone.lastSync.isValid()
                 ? tr("Last sync %1").arg(QLocale().toString(phone.lastSync, QLocale::ShortFormat))
-                : tr("Not synced yet"), "muted", row));
+                : tr("Not synced yet");
+            const QVector<DeviceInfo> onlinePhones = m_wifi ? m_wifi->onlinePhones() : QVector<DeviceInfo>{};
+            const bool online = std::any_of(onlinePhones.cbegin(), onlinePhones.cend(),
+                [&](const DeviceInfo& d) { return d.id == AppSettings::wifiDevice(phone.id, phone.name).id; });
+            info->addWidget(makeLabel((online ? tr("App open now") : tr("App not open")) + QStringLiteral(", ") + lastSync,
+                                      "muted", row));
             rowLay->addLayout(info, 1);
 
             const DeviceInfo device = AppSettings::wifiDevice(phone.id, phone.name);
             auto* folder = new QLineEdit(m_settings.folderForDevice(device), row);
             folder->setToolTip(tr("Folder under the archive root"));
-            folder->setFixedWidth(160);
             connect(folder, &QLineEdit::editingFinished, this, [this, folder, device] {
                 if (!folder->text().trimmed().isEmpty())
                     m_settings.setFolderForDevice(device, folder->text().trimmed());
             });
-            rowLay->addWidget(folder);
+            auto* browse = new QPushButton(row);
+            connect(browse, &QPushButton::clicked, this, [this, &dialog, folder, device] {
+                const QString picked = pickDeviceFolder(&dialog, m_settings.archiveRoot(), folder->text().trimmed());
+                if (picked.isEmpty())
+                    return;
+                folder->setText(picked);
+                m_settings.setFolderForDevice(device, picked);
+            });
+            auto* folderBox = folderRow(folder, browse, row);
+            folderBox->setFixedWidth(220);
+            rowLay->addWidget(folderBox);
 
             auto* toggle = new QPushButton(phone.connected ? tr("Connected") : tr("Disconnected"), row);
             toggle->setObjectName(QStringLiteral("chip"));
@@ -746,7 +845,10 @@ void MainWindow::showPhonesDialog()
     };
     rebuild();
     if (m_wifi)
+    {
         connect(m_wifi, &WifiServer::phonesChanged, &dialog, [&] { QTimer::singleShot(0, &dialog, rebuild); });
+        connect(m_wifi, &WifiServer::onlineChanged, &dialog, [&] { QTimer::singleShot(0, &dialog, rebuild); });
+    }
 
     auto* buttons = new QHBoxLayout;
     auto* pair = new QPushButton(tr("Pair a new phone"), &dialog);
@@ -777,6 +879,35 @@ void MainWindow::showAboutDialog()
     lay->addWidget(makeLabel(QStringLiteral("PhoneSync"), "appTitle", &dialog));
     lay->addWidget(makeLabel(tr("Version %1").arg(QApplication::applicationVersion()), "phoneName", &dialog));
     lay->addWidget(makeLabel(QStringLiteral("Copyright 2026 simfeo"), "muted", &dialog));
+    lay->addSpacing(8);
+
+    lay->addWidget(makeLabel(tr("Language"), "fieldLabel", &dialog));
+    auto* language = new QComboBox(&dialog);
+    language->addItem(tr("Same as Windows"), QString());
+    // Native names, so a user stuck in a language they cannot read still finds their own.
+    const std::pair<const char*, const char16_t*> languages[] = {
+        { "en", u"English" }, { "de", u"Deutsch" }, { "es", u"Espa\u00f1ol" }, { "fr", u"Fran\u00e7ais" },
+        { "it", u"Italiano" }, { "pt", u"Portugu\u00eas" },
+        { "uk", u"\u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430" },
+        { "ja", u"\u65e5\u672c\u8a9e" }, { "ko", u"\ud55c\uad6d\uc5b4" }, { "zh_CN", u"\u7b80\u4f53\u4e2d\u6587" },
+    };
+    for (const auto& [code, name] : languages)
+        language->addItem(QString::fromUtf16(name), QString::fromLatin1(code));
+    language->setCurrentIndex(qMax(0, language->findData(m_settings.language())));
+    connect(language, &QComboBox::activated, &dialog, [this, &dialog, language] {
+        const QString code = language->currentData().toString();
+        if (code == m_settings.language())
+            return;
+        m_settings.setLanguage(code);
+        const auto answer = QMessageBox::question(&dialog, tr("Language"),
+            tr("The new language applies after PhoneSync restarts. Restart now?"));
+        if (answer != QMessageBox::Yes)
+            return;
+        qApp->setProperty("restartRequested", true);
+        dialog.accept();
+        QTimer::singleShot(0, this, &MainWindow::quitApp);
+    });
+    lay->addWidget(language);
     lay->addSpacing(8);
 
     auto* legal = makeLabel(
@@ -852,7 +983,7 @@ void MainWindow::setAutoDate(bool automatic)
 
 void MainWindow::startJob(bool dryRun)
 {
-    if (m_thread || currentDevice().id.isEmpty() || (m_wifi && m_wifi->sessionActive()))
+    if (m_thread || currentDevice().id.isEmpty() || currentDevice().wifi || (m_wifi && m_wifi->sessionActive()))
         return;
     const SyncOptions options = currentOptions(dryRun);
     if (options.deviceFolder.isEmpty() || options.archiveRoot.isEmpty())
@@ -968,6 +1099,15 @@ void MainWindow::setState(State state, const QString& headline, const QString& d
         m_orb->setCenterText(QString(), QString());
         m_headline->setText(tr("Waiting for your phone"));
         m_detail->setText(tr("Connect it over USB and allow file transfer."));
+        m_progressLabel->setText(tr("Idle"));
+        break;
+    case State::WifiWaiting:
+        m_orb->setColor(theme::kAccent);
+        m_orb->setCenterText(QString(), QString());
+        m_headline->setText(headline);
+        m_detail->setText(detail);
+        m_syncButton->setEnabled(false);
+        m_rescanButton->setVisible(false);
         m_progressLabel->setText(tr("Idle"));
         break;
     case State::WifiReceiving:

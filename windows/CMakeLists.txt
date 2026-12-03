@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 # The release workflow passes the version from the git tag.
-set(PHONESYNC_VERSION "1.0.0" CACHE STRING "Application version, major.minor.patch")
+set(PHONESYNC_VERSION "1.0.1" CACHE STRING "Application version, major.minor.patch")
 project(PhoneSync VERSION ${PHONESYNC_VERSION} LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)

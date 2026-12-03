@@ -73,8 +73,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
@@ -107,6 +111,14 @@ class MainActivity : ComponentActivity() {
         AppState.init(this)
         setContent {
             PhoneSyncScreen(permissionsGranted) { requestPermissions.launch(wantedPermissions()) }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    withContext(Dispatchers.IO) { Presence.ping(applicationContext) }
+                    delay(30_000)
+                }
+            }
         }
     }
 
@@ -253,6 +265,7 @@ private fun PhoneSyncScreen(permissionsGranted: Boolean, onGrant: () -> Unit) {
                     .clickable {
                         // Stops a sync in progress; the automatic sync setting is left as it is.
                         if (progress.running) Sync.cancel(context)
+                        Presence.bye(context.applicationContext)
                         (context as? ComponentActivity)?.finishAndRemoveTask()
                     }
                     .padding(horizontal = 24.dp, vertical = 10.dp))

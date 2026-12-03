@@ -32,7 +32,7 @@ protected:
     void showEvent(QShowEvent* event) override;
 
 private:
-    enum class State { NoDevice, Scanning, Ready, UpToDate, Syncing, WifiReceiving, Done, Error };
+    enum class State { NoDevice, Scanning, Ready, UpToDate, Syncing, WifiWaiting, WifiReceiving, Done, Error };
 
     QWidget* buildDeviceCard();
     QWidget* buildCenter();
@@ -47,6 +47,7 @@ private:
     void onJobFinished(const SyncReport& report, bool dryRun);
     void setState(State state, const QString& headline = {}, const QString& detail = {});
     void updateLastSync();
+    void updatePill();
     void log(const QString& text);
     SyncOptions currentOptions(bool dryRun) const;
     DeviceInfo currentDevice() const;

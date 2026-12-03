@@ -45,6 +45,10 @@ public:
     // Stable identity of this PC, told to phones so they recognise it after an IP change.
     QString pcId();
 
+    // UI language code such as "de" or "zh_CN"; empty follows Windows.
+    QString language() const;
+    void setLanguage(const QString& code);
+
     static QString suggestFolder(const QString& deviceName);
     QString fileName() const { return m_settings.fileName(); }
 

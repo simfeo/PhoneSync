@@ -17,7 +17,7 @@
     </message>
     <message>
         <source>Exit PhoneSync; phones cannot sync until it runs again</source>
-        <translation>Chiudi PhoneSync; i telefoni non possono sincronizzarsi finché l'app non viene riavviata</translation>
+        <translation>Chiudi PhoneSync; i telefoni non possono sincronizzarsi finché l&apos;app non viene riavviata</translation>
     </message>
     <message>
         <source>Still listening for your phone. Quit from the tray icon.</source>
@@ -53,7 +53,7 @@
     </message>
     <message>
         <source>Archive root</source>
-        <translation>Radice dell'archivio</translation>
+        <translation>Radice dell&apos;archivio</translation>
     </message>
     <message>
         <source>e.g. DCIMS22</source>
@@ -89,7 +89,7 @@
     </message>
     <message>
         <source>Also copy older files missing from the archive</source>
-        <translation>Copia anche i file più vecchi che mancano nell'archivio</translation>
+        <translation>Copia anche i file più vecchi che mancano nell&apos;archivio</translation>
     </message>
     <message>
         <source>SAVE NEW FILES TO</source>
@@ -113,7 +113,7 @@
     </message>
     <message>
         <source>Plug in the phone with a USB cable, unlock it and choose &quot;File transfer&quot;.</source>
-        <translation>Collega il telefono con un cavo USB, sbloccalo e seleziona "Trasferimento file".</translation>
+        <translation>Collega il telefono con un cavo USB, sbloccalo e seleziona &quot;Trasferimento file&quot;.</translation>
     </message>
     <message>
         <source>Not connected</source>
@@ -217,7 +217,7 @@
     </message>
     <message>
         <source>On the phone open PhoneSync, tap &quot;Find PCs&quot;, choose this PC (%1) and enter this code:</source>
-        <translation>Sul telefono apri PhoneSync, tocca "Trova PC", scegli questo PC (%1) e inserisci questo codice:</translation>
+        <translation>Sul telefono apri PhoneSync, tocca &quot;Trova PC&quot;, scegli questo PC (%1) e inserisci questo codice:</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -233,7 +233,19 @@
     </message>
     <message>
         <source>Tap &quot;Sync now&quot; on the phone to send new photos.</source>
-        <translation>Tocca "Sincronizza ora" sul telefono per inviare le nuove foto.</translation>
+        <translation>Tocca &quot;Sincronizza ora&quot; sul telefono per inviare le nuove foto.</translation>
+    </message>
+    <message>
+        <source>%1 (Wi-Fi)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connected over Wi-Fi</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is on Wi-Fi</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>PAIRED PHONES</source>
@@ -252,8 +264,16 @@
         <translation>Non ancora sincronizzato</translation>
     </message>
     <message>
+        <source>App open now</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>App not open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Folder under the archive root</source>
-        <translation>Cartella nella directory principale dell'archivio</translation>
+        <translation>Cartella nella directory principale dell&apos;archivio</translation>
     </message>
     <message>
         <source>Disconnected</source>
@@ -277,11 +297,11 @@
     </message>
     <message>
         <source>Remove phone</source>
-        <translation>Rimuovi "telefono"</translation>
+        <translation>Rimuovi &quot;telefono&quot;</translation>
     </message>
     <message>
         <source>Remove %1 from this PC? It will have to pair again to sync. Photos already in the archive stay.</source>
-        <translation>Rimuovere %1 da questo PC? Dovrai effettuare nuovamente l'accoppiamento per sincronizzare. Le foto già presenti nell'archivio rimangono.</translation>
+        <translation>Rimuovere %1 da questo PC? Dovrai effettuare nuovamente l&apos;accoppiamento per sincronizzare. Le foto già presenti nell&apos;archivio rimangono.</translation>
     </message>
     <message>
         <source>Removed %1</source>
@@ -302,6 +322,18 @@
     <message>
         <source>Version %1</source>
         <translation>Versione %1</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Same as Windows</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The new language applies after PhoneSync restarts. Restart now?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Free for non-commercial use under the PolyForm Noncommercial License 1.0.0.</source>
@@ -329,7 +361,7 @@
     </message>
     <message>
         <source>Set the archive root and the device folder.</source>
-        <translation>Imposta la directory principale dell'archivio e la cartella del dispositivo.</translation>
+        <translation>Imposta la directory principale dell&apos;archivio e la cartella del dispositivo.</translation>
     </message>
     <message>
         <source>Scanning %1</source>
@@ -361,7 +393,7 @@
     </message>
     <message>
         <source>Copied before stopping: %1</source>
-        <translation>Copiato prima dell'interruzione: %1</translation>
+        <translation>Copiato prima dell&apos;interruzione: %1</translation>
     </message>
     <message>
         <source>On phone: %1, new: %2</source>
@@ -429,7 +461,7 @@
     </message>
     <message>
         <source>Every camera file is already in the archive</source>
-        <translation>Tutti i file della fotocamera sono già presenti nell'archivio</translation>
+        <translation>Tutti i file della fotocamera sono già presenti nell&apos;archivio</translation>
     </message>
     <message>
         <source>Up to date</source>
@@ -475,7 +507,7 @@
     </message>
     <message>
         <source>Comparing with archive</source>
-        <translation>Confronto con l'archivio</translation>
+        <translation>Confronto con l&apos;archivio</translation>
     </message>
     <message>
         <source>Cannot create %1</source>
@@ -499,6 +531,14 @@
     <message>
         <source>Cannot listen for phones on UDP %1</source>
         <translation>Impossibile rilevare i telefoni su UDP %1</translation>
+    </message>
+    <message>
+        <source>%1 is online</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 went offline</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Upload of %1 interrupted</source>

@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QFont>
 #include <QLocale>
+#include <QProcess>
 #include <QTimer>
 #include <QTranslator>
 
@@ -69,8 +70,10 @@ int main(int argc, char** argv)
 
     // The app's own strings come from resources; Qt's (standard dialog buttons) from the
     // translations folder windeployqt puts next to the exe.
-    // PHONESYNC_LANG=de etc. shows another language without changing Windows settings.
-    const QString forcedLanguage = qEnvironmentVariable("PHONESYNC_LANG");
+    // PHONESYNC_LANG=de etc. wins over the language chosen in About, for testing.
+    QString forcedLanguage = qEnvironmentVariable("PHONESYNC_LANG");
+    if (forcedLanguage.isEmpty())
+        forcedLanguage = AppSettings().language();
     if (!forcedLanguage.isEmpty())
         QLocale::setDefault(QLocale(forcedLanguage));
     QTranslator appTranslator;
@@ -109,5 +112,9 @@ int main(int argc, char** argv)
             QApplication::quit();
         });
     }
-    return app.exec();
+    const int code = app.exec();
+    // Relaunched only after exec returns, so the Wi-Fi ports are free for the new instance.
+    if (app.property("restartRequested").toBool())
+        QProcess::startDetached(QApplication::applicationFilePath(), { QStringLiteral("--gui") });
+    return code;
 }

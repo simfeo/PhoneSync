@@ -5,7 +5,7 @@
     <name>MainWindow</name>
     <message>
         <source>Camera roll to photo archive</source>
-        <translation>De la pellicule vers l'archive de photos</translation>
+        <translation>De la pellicule vers l&apos;archive de photos</translation>
     </message>
     <message>
         <source>About</source>
@@ -17,11 +17,11 @@
     </message>
     <message>
         <source>Exit PhoneSync; phones cannot sync until it runs again</source>
-        <translation>Quitte PhoneSync ; les téléphones ne peuvent pas se synchroniser tant que l'appli n'est pas relancée</translation>
+        <translation>Quitte PhoneSync ; les téléphones ne peuvent pas se synchroniser tant que l&apos;appli n&apos;est pas relancée</translation>
     </message>
     <message>
         <source>Still listening for your phone. Quit from the tray icon.</source>
-        <translation>Toujours à l'écoute de ton téléphone. Quitte l'application depuis l'icône de la barre d'état.</translation>
+        <translation>Toujours à l&apos;écoute de ton téléphone. Quitte l&apos;application depuis l&apos;icône de la barre d&apos;état.</translation>
     </message>
     <message>
         <source>DEVICE</source>
@@ -37,7 +37,7 @@
     </message>
     <message>
         <source>Open archive folder</source>
-        <translation>Ouvrir le dossier d'archivage</translation>
+        <translation>Ouvrir le dossier d&apos;archivage</translation>
     </message>
     <message>
         <source>Sync now</source>
@@ -53,7 +53,7 @@
     </message>
     <message>
         <source>Archive root</source>
-        <translation>Racine de l'archive</translation>
+        <translation>Racine de l&apos;archive</translation>
     </message>
     <message>
         <source>e.g. DCIMS22</source>
@@ -61,7 +61,7 @@
     </message>
     <message>
         <source>Device folder</source>
-        <translation>Dossier de l'appareil</translation>
+        <translation>Dossier de l&apos;appareil</translation>
     </message>
     <message>
         <source>Auto</source>
@@ -69,7 +69,7 @@
     </message>
     <message>
         <source>Name the folder after the newest new photo or video</source>
-        <translation>Nomme le dossier d'après la photo ou la vidéo la plus récente</translation>
+        <translation>Nomme le dossier d&apos;après la photo ou la vidéo la plus récente</translation>
     </message>
     <message>
         <source>Today</source>
@@ -89,7 +89,7 @@
     </message>
     <message>
         <source>Also copy older files missing from the archive</source>
-        <translation>Copie aussi les anciens fichiers qui manquent dans l'archive</translation>
+        <translation>Copie aussi les anciens fichiers qui manquent dans l&apos;archive</translation>
     </message>
     <message>
         <source>SAVE NEW FILES TO</source>
@@ -97,7 +97,7 @@
     </message>
     <message>
         <source>Open in Explorer (the closest existing folder if it is not created yet)</source>
-        <translation>Ouvrir dans l'Explorateur (le dossier existant le plus proche s'il n'est pas encore créé)</translation>
+        <translation>Ouvrir dans l&apos;Explorateur (le dossier existant le plus proche s&apos;il n&apos;est pas encore créé)</translation>
     </message>
     <message>
         <source>Idle</source>
@@ -133,7 +133,7 @@
     </message>
     <message>
         <source>today</source>
-        <translation>aujourd'hui</translation>
+        <translation>aujourd&apos;hui</translation>
     </message>
     <message>
         <source>yesterday</source>
@@ -236,12 +236,24 @@
         <translation>Appuie sur « Synchroniser maintenant » sur le téléphone pour envoyer les nouvelles photos.</translation>
     </message>
     <message>
+        <source>%1 (Wi-Fi)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connected over Wi-Fi</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is on Wi-Fi</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>PAIRED PHONES</source>
         <translation>TÉLÉPHONES APPARIÉS</translation>
     </message>
     <message>
         <source>No phones paired yet.</source>
-        <translation>Aucun téléphone n'est encore appairé.</translation>
+        <translation>Aucun téléphone n&apos;est encore appairé.</translation>
     </message>
     <message>
         <source>Last sync %1</source>
@@ -252,8 +264,16 @@
         <translation>Pas encore synchronisé</translation>
     </message>
     <message>
+        <source>App open now</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>App not open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Folder under the archive root</source>
-        <translation>Dossier situé à la racine de l'archive</translation>
+        <translation>Dossier situé à la racine de l&apos;archive</translation>
     </message>
     <message>
         <source>Disconnected</source>
@@ -281,7 +301,7 @@
     </message>
     <message>
         <source>Remove %1 from this PC? It will have to pair again to sync. Photos already in the archive stay.</source>
-        <translation>Supprimer %1 de ce PC ? Il faudra le coupler à nouveau pour synchroniser. Les photos déjà présentes dans l'archive sont conservées.</translation>
+        <translation>Supprimer %1 de ce PC ? Il faudra le coupler à nouveau pour synchroniser. Les photos déjà présentes dans l&apos;archive sont conservées.</translation>
     </message>
     <message>
         <source>Removed %1</source>
@@ -302,6 +322,18 @@
     <message>
         <source>Version %1</source>
         <translation>Version %1</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Same as Windows</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The new language applies after PhoneSync restarts. Restart now?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Free for non-commercial use under the PolyForm Noncommercial License 1.0.0.</source>
@@ -329,7 +361,7 @@
     </message>
     <message>
         <source>Set the archive root and the device folder.</source>
-        <translation>Définis la racine de l'archive et le dossier de l'appareil.</translation>
+        <translation>Définis la racine de l&apos;archive et le dossier de l&apos;appareil.</translation>
     </message>
     <message>
         <source>Scanning %1</source>
@@ -361,7 +393,7 @@
     </message>
     <message>
         <source>Copied before stopping: %1</source>
-        <translation>Copié avant l'arrêt : %1</translation>
+        <translation>Copié avant l&apos;arrêt : %1</translation>
     </message>
     <message>
         <source>On phone: %1, new: %2</source>
@@ -409,7 +441,7 @@
     </message>
     <message>
         <source>Comparing the camera roll with the archive</source>
-        <translation>Comparaison de la pellicule avec l'archive</translation>
+        <translation>Comparaison de la pellicule avec l&apos;archive</translation>
     </message>
     <message>
         <source>Syncing</source>
@@ -429,7 +461,7 @@
     </message>
     <message>
         <source>Every camera file is already in the archive</source>
-        <translation>Tous les fichiers de l'appareil photo se trouvent déjà dans l'archive</translation>
+        <translation>Tous les fichiers de l&apos;appareil photo se trouvent déjà dans l&apos;archive</translation>
     </message>
     <message>
         <source>Up to date</source>
@@ -437,7 +469,7 @@
     </message>
     <message>
         <source>Done</source>
-        <translation>C'est fait</translation>
+        <translation>C&apos;est fait</translation>
     </message>
 </context>
 <context>
@@ -448,14 +480,14 @@
     </message>
     <message>
         <source>Cannot open device (%1)</source>
-        <translation>Impossible d'ouvrir l'appareil (%1)</translation>
+        <translation>Impossible d&apos;ouvrir l&apos;appareil (%1)</translation>
     </message>
 </context>
 <context>
     <name>SyncEngine</name>
     <message>
         <source>Size mismatch: got %1 of %2 bytes</source>
-        <translation>Incompatibilité de taille : j'ai obtenu %1 de %2 octets</translation>
+        <translation>Incompatibilité de taille : j&apos;ai obtenu %1 de %2 octets</translation>
     </message>
     <message>
         <source>Cannot rename %1</source>
@@ -471,11 +503,11 @@
     </message>
     <message>
         <source>Folder %1 not found on the phone</source>
-        <translation>Le dossier %1 n'a pas été trouvé sur le téléphone</translation>
+        <translation>Le dossier %1 n&apos;a pas été trouvé sur le téléphone</translation>
     </message>
     <message>
         <source>Comparing with archive</source>
-        <translation>Comparaison avec l'archivage</translation>
+        <translation>Comparaison avec l&apos;archivage</translation>
     </message>
     <message>
         <source>Cannot create %1</source>
@@ -494,11 +526,19 @@
     <name>WifiServer</name>
     <message>
         <source>Cannot listen on port %1: %2</source>
-        <translation>Impossible d'écouter sur le port %1 : %2</translation>
+        <translation>Impossible d&apos;écouter sur le port %1 : %2</translation>
     </message>
     <message>
         <source>Cannot listen for phones on UDP %1</source>
         <translation>Impossible de détecter les téléphones sur UDP %1</translation>
+    </message>
+    <message>
+        <source>%1 is online</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 went offline</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Upload of %1 interrupted</source>

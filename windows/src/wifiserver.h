@@ -34,11 +34,14 @@ public:
     QString startPairing();
     void cancelPairing();
     bool sessionActive() const { return m_session.active; }
+    QVector<DeviceInfo> onlinePhones() const;
 
 signals:
     void paired(const QString& phoneName);
     void phonesChanged();
-    void sessionStarted(const QString& phoneName, int files, quint64 bytes, const QString& destDir);
+    // A paired phone with its app open came or went (it pings while open, says bye on Quit).
+    void onlineChanged();
+    void sessionStarted(const QString& deviceId, const QString& phoneName, int files, quint64 bytes, const QString& destDir);
     void fileStarted(int index, int total, const QString& name);
     void bytesProgress(quint64 done, quint64 total);
     void sessionFinished(const QString& phoneName, int copied, int failed, quint64 bytes, const QString& destDir);
@@ -86,6 +89,8 @@ private:
     bool authorize(const Connection& c, DeviceInfo* phone) const;
     QByteArray helloJson(const Connection& c) const;
     void endSession(bool timedOut);
+    void markSeen(const DeviceInfo& phone);
+    void markGone(const QString& deviceId);
 
     AppSettings& m_settings;
     OptionsProvider m_options;
@@ -95,6 +100,12 @@ private:
     QTimer* m_sessionWatch = nullptr;
     QHash<QTcpSocket*, Connection> m_connections;
     Session m_session;
+    struct Presence
+    {
+        DeviceInfo phone;
+        QDateTime lastSeen;
+    };
+    QVector<Presence> m_online;
     QString m_pairingCode;
     QDateTime m_pairingExpires;
 };

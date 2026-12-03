@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.0.1]
+
+**Windows app**
+- Wi-Fi phones with the app open appear in the device list, so their device folder can be
+  set from the main window; the screen follows the phone that is sending.
+- Folder picker for the device folder, in the main window and in Wi-Fi phones.
+- Language setting in About, instead of only following Windows.
+- Wi-Fi phones shows whether the phone app is open right now.
+- Quits when an installer or Windows shutdown asks, so updating over a running copy works.
+
+**Android companion app**
+- Tells the PC while the app is open and when you tap Quit.
+
+**Fixes**
+- A device folder typed for a Wi-Fi phone was not saved, and syncs went to the generic folder.
+- After switching phones the main window kept showing the previous phone's details.
+- The PC kept showing a phone as present after its app was closed.
+
 ## [1.0.0]
 
 First release.
