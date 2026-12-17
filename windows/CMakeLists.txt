@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 # The release workflow passes the version from the git tag.
-set(PHONESYNC_VERSION "1.0.1" CACHE STRING "Application version, major.minor.patch")
+set(PHONESYNC_VERSION "1.0.2" CACHE STRING "Application version, major.minor.patch")
 project(PhoneSync VERSION ${PHONESYNC_VERSION} LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -19,6 +19,7 @@ configure_file(resources/version.rc.in ${CMAKE_CURRENT_BINARY_DIR}/version.rc @O
 add_executable(PhoneSync
     ${CMAKE_CURRENT_BINARY_DIR}/version.rc
     src/main.cpp
+    src/singleinstance.cpp src/singleinstance.h
     src/cli.cpp src/cli.h
     src/wpd.cpp src/wpd.h
     src/wifiserver.cpp src/wifiserver.h

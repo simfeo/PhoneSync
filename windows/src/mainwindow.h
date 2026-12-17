@@ -27,6 +27,8 @@ public:
     explicit MainWindow(QWidget* parent = nullptr);
     ~MainWindow() override;
 
+    void bringToFront();
+
 protected:
     void closeEvent(QCloseEvent* event) override;
     void showEvent(QShowEvent* event) override;
@@ -97,7 +99,6 @@ private:
     void showPairingDialog();
     void showPhonesDialog();
     void showAboutDialog();
-    void bringToFront();
     void quitApp();
     void setDateManually(const QDate& date);
     void setAutoDate(bool automatic);

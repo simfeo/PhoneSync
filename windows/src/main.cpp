@@ -1,5 +1,6 @@
 #include "cli.h"
 #include "mainwindow.h"
+#include "singleinstance.h"
 
 #include <QApplication>
 #include <QFile>
@@ -10,6 +11,7 @@
 #include <QTranslator>
 
 #include <cstring>
+#include <memory>
 
 #include <windows.h>
 
@@ -68,6 +70,10 @@ int main(int argc, char** argv)
     QApplication::setApplicationVersion(QStringLiteral(PHONESYNC_VERSION));
     QApplication::setQuitOnLastWindowClosed(false);
 
+    SingleInstance instance;
+    if (shot.isEmpty() && !instance.acquire())
+        return 0;
+
     // The app's own strings come from resources; Qt's (standard dialog buttons) from the
     // translations folder windeployqt puts next to the exe.
     // PHONESYNC_LANG=de etc. wins over the language chosen in About, for testing.
@@ -95,25 +101,28 @@ int main(int argc, char** argv)
     if (qss.open(QIODevice::ReadOnly))
         app.setStyleSheet(QString::fromUtf8(qss.readAll()));
 
-    MainWindow window;
-    window.showNormal();
-    window.raise();
-    window.activateWindow();
+    auto window = std::make_unique<MainWindow>();
+    QObject::connect(&instance, &SingleInstance::activateRequested, window.get(), &MainWindow::bringToFront);
+    window->showNormal();
+    window->raise();
+    window->activateWindow();
     // Take the foreground while the console still holds it: once the console is hidden,
     // Windows refuses to hand focus over and the window lands behind or minimized.
-    SetForegroundWindow(reinterpret_cast<HWND>(window.winId()));
+    SetForegroundWindow(reinterpret_cast<HWND>(window->winId()));
     if (shot.isEmpty())
         dropOwnConsole();
 
     if (!shot.isEmpty())
     {
-        QTimer::singleShot(25000, &window, [&window, shot] {
-            window.grab().save(shot);
+        QTimer::singleShot(25000, window.get(), [&window, shot] {
+            window->grab().save(shot);
             QApplication::quit();
         });
     }
     const int code = app.exec();
-    // Relaunched only after exec returns, so the Wi-Fi ports are free for the new instance.
+    // Free the Wi-Fi ports and the instance lock before a relaunch needs them.
+    window.reset();
+    instance.release();
     if (app.property("restartRequested").toBool())
         QProcess::startDetached(QApplication::applicationFilePath(), { QStringLiteral("--gui") });
     return code;

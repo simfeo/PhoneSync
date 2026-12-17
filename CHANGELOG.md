@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2]
+
+**Fixes**
+- Starting the Windows app while it is already running, also in the tray, brings the running
+  window to the front instead of opening a second copy.
+- Restarting after a language change waits until the old copy has released its Wi-Fi ports.
+
 ## [1.0.1]
 
 **Windows app**
